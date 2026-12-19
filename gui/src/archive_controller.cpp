@@ -828,12 +828,13 @@ QVariantList ArchiveController::locationPlaces() const {
     add(QStringLiteral("Pictures"), QStringLiteral("P"), QStandardPaths::PicturesLocation);
     add(QStringLiteral("Music"), QStringLiteral("M"), QStandardPaths::MusicLocation);
 #ifdef Q_OS_WIN
-    const auto drives = QDir::drives();
-    for (const QDir& d : drives) {
+    const QFileInfoList drives = QDir::drives();
+    for (const QFileInfo& d : drives) {
+        const QString root = QDir::cleanPath(d.absoluteFilePath());
         QVariantMap m;
-        m[QStringLiteral("name")] = QDir::toNativeSeparators(d.absolutePath());
+        m[QStringLiteral("name")] = QDir::toNativeSeparators(root);
         m[QStringLiteral("glyph")] = QStringLiteral("V");
-        m[QStringLiteral("path")] = QDir::cleanPath(d.absolutePath());
+        m[QStringLiteral("path")] = root;
         out.push_back(m);
     }
 #else

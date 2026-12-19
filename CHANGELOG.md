@@ -130,6 +130,11 @@ All notable changes to FreeRAR are documented here. The project uses
 - Windows MSI: the generated WiX source now recreates the staged directory tree
   (`platforms\`, `imageformats\`, `qml\...`) instead of flattening every file
   into `Program Files\FreeRAR`.
+- Fixed the Windows build of `ArchiveController::locationPlaces()`:
+  `QDir::drives()` returns `QFileInfoList` (`QList<QFileInfo>`), not
+  `QDir`s; the drive list now iterates `QFileInfo` and uses
+  `absoluteFilePath()` (the Windows-only branch had never been compiled on
+  Linux).
 - `zip_native::tests::dos_roundtrip` is `#[cfg(unix)]`, so `cargo test`
   compiles on Windows. Both Windows jobs install the UCRT64 GCC toolchain
   explicitly (needed by rustc and CMake) and the MSYS2 job uses Ninja
