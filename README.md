@@ -180,7 +180,37 @@ make test-gui       # builds the offscreen QML smoke harness
 
 # Install (frar, freerar-gui, libfreerar_ffi.so, desktop entry, icon, man page)
 sudo make install
+
+# Installer tests (install.sh, self-extracting installer, --user, --uninstall)
+make test-installer
 ```
+
+### Linux installer
+
+Every release ships a self-extracting installer next to the tarball
+(`FreeRAR-<ver>-linux-x86_64-installer.sh` and `...-linux-aarch64-installer.sh`),
+and the tarballs contain the same `install.sh`:
+
+```sh
+# Install for the current user (~/.local/bin, already on PATH on most desktops)
+./FreeRAR-0.1.0-linux-x86_64-installer.sh --user
+
+# System-wide install (/usr/local)
+sudo ./FreeRAR-0.1.0-linux-x86_64-installer.sh --system
+
+# Custom prefix, or from an extracted tarball
+./FreeRAR-0.1.0-linux-x86_64-installer.sh --prefix /opt/freerar
+tar xzf FreeRAR-0.1.0-linux-x86_64.tar.gz && ./FreeRAR-0.1.0-linux-x86_64/install.sh --user
+
+# Uninstall
+./FreeRAR-0.1.0-linux-x86_64-installer.sh --uninstall --user
+```
+
+The installer places `frar` and `freerar-gui` in `<prefix>/bin`,
+`libfreerar_ffi.so` in `<prefix>/lib` (the GUI finds it via RUNPATH
+`$ORIGIN:$ORIGIN/../lib`), a desktop entry pointing at the installed GUI
+binary, the SVG icon, `frar.1`, and docs under `<prefix>/share/doc/freerar`.
+When running as a normal user it defaults to `~/.local` (no sudo needed).
 
 Per-distro package lists, FreeBSD/Windows notes, troubleshooting and the
 verified CI matrix are in **[docs/BUILDING.md](docs/BUILDING.md)**.
@@ -230,7 +260,7 @@ freerar/
 │   └── man/frar.1
 ├── .github/                   CI + release workflows, issue templates, PR template
 ├── CODE_OF_CONDUCT.md
-├── packaging/                 freerar.desktop, freerar.svg
+├── packaging/                 freerar.desktop, freerar.svg, linux/installer, windows/MSI
 ├── legacy-cpp/                old C++ prototype (not built; parity oracle)
 ├── Makefile                   top-level build wrapper
 └── LICENSE                    GPL-3.0-or-later

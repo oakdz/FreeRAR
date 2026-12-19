@@ -54,7 +54,11 @@ jobs:
           cp docs/man/frar.1 "$STAGE/"
           cp README.md LICENSE CHANGELOG.md CODE_OF_CONDUCT.md "$STAGE/"
           cp -r docs "$STAGE/docs"
+          cp packaging/linux/install.sh "$STAGE/install.sh"
+          chmod +x "$STAGE/install.sh"
           tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-x86_64.tar.gz" "FreeRAR-${VERSION}-linux-x86_64"
+          bash packaging/linux/build-installer.sh "$STAGE" \
+            "dist/FreeRAR-${VERSION}-linux-x86_64-installer.sh" "${VERSION}" x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: FreeRAR-linux-x86_64
@@ -104,7 +108,11 @@ jobs:
           cp docs/man/frar.1 "$STAGE/"
           cp README.md LICENSE CHANGELOG.md CODE_OF_CONDUCT.md "$STAGE/"
           cp -r docs "$STAGE/docs"
+          cp packaging/linux/install.sh "$STAGE/install.sh"
+          chmod +x "$STAGE/install.sh"
           tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-aarch64.tar.gz" "FreeRAR-${VERSION}-linux-aarch64"
+          bash packaging/linux/build-installer.sh "$STAGE" \
+            "dist/FreeRAR-${VERSION}-linux-aarch64-installer.sh" "${VERSION}" aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: FreeRAR-linux-aarch64
@@ -212,7 +220,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.tar.gz *.msi *.zip > SHA256SUMS
+          sha256sum *.tar.gz *.msi *.zip *-installer.sh > SHA256SUMS
           ls -la
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
@@ -225,8 +233,9 @@ jobs:
             Free and open-source archive manager — Rust engine, `frar` CLI and Qt 6 / QML desktop app.
 
             ### Downloads
-            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
+            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
             - **Linux ARM64 (aarch64)**: `FreeRAR-*-linux-aarch64.tar.gz` — same bundle built natively for ARM64.
+            - **Linux installers**: `FreeRAR-*-linux-x86_64-installer.sh` / `FreeRAR-*-linux-aarch64-installer.sh` — self-extracting installers. Run `./FreeRAR-*-installer.sh` to install into `~/.local` (or `/usr/local` with `sudo`); supports `--user`, `--system`, `--prefix DIR`, `--uninstall`. The same `install.sh` is inside each tarball.
             - **Windows x64**: `FreeRAR-*-x64.msi` (installer) and `FreeRAR-*-windows-x64-portable.zip` (no-install portable folder)
             - **Windows ARM64**: `FreeRAR-*-arm64.msi` (installer) and `FreeRAR-*-windows-arm64-portable.zip` (no-install portable folder)
             - `SHA256SUMS` — checksums for every attached file

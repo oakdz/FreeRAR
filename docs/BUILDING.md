@@ -65,6 +65,30 @@ The `Makefile` `install` target works on any architecture; `freerar-gui` has
 RUNPATH `$ORIGIN:$ORIGIN/../lib` so `$(PREFIX)/bin/freerar-gui` finds
 `$(PREFIX)/lib/libfreerar_ffi.so`.
 
+### Linux installer
+
+`packaging/linux/install.sh` installs a staged bundle (the same layout as the
+release tarball) and `packaging/linux/build-installer.sh` wraps it as a
+self-extracting `FreeRAR-<ver>-linux-<arch>-installer.sh` used by the Release
+workflow:
+
+```sh
+# From the repo (after `make cli gui`):
+bash tests/installer_tests.sh               # or: make test-installer
+
+# Install from a release tarball's extracted folder or installer script:
+./FreeRAR-0.1.0-linux-x86_64/install.sh --user      # ~/.local
+./FreeRAR-0.1.0-linux-x86_64-installer.sh --prefix /opt/freerar
+./FreeRAR-0.1.0-linux-x86_64-installer.sh --uninstall --user
+```
+
+Defaults: regular user → `~/.local`; root → `/usr/local`; `--system` requires
+root. Installs `bin/frar`, `bin/freerar-gui`, `lib/libfreerar_ffi.so`,
+`share/applications/freerar.desktop` (Exec rewritten to the absolute installed
+path), `share/icons/hicolor/scalable/apps/freerar.svg`,
+`share/man/man1/frar.1` and `share/doc/freerar/`. Prints a PATH hint if
+`<prefix>/bin` is not on `PATH`; `--uninstall` removes the installed files.
+
 ---
 
 ## Build (top level)

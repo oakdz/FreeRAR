@@ -5,6 +5,23 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (Linux installer)
+
+- **Self-extracting Linux installers** published for x86_64 and aarch64:
+  `FreeRAR-<ver>-linux-<arch>-installer.sh` (built by
+  `packaging/linux/build-installer.sh` from the staged bundle). The same
+  `packaging/linux/install.sh` is inside each tarball.
+- `install.sh` options: `--user` (`~/.local`), `--system` (`/usr/local`, needs
+  root), `--prefix DIR`, `--uninstall`, `--no-verify`, `--help`. Defaults to
+  `~/.local` when run as a regular user and `/usr/local` as root; prints a PATH
+  hint when `<prefix>/bin` is not on `PATH`.
+- Installs `bin/frar`, `bin/freerar-gui`, `lib/libfreerar_ffi.so`, a desktop
+  entry rewritten to `Exec=<prefix>/bin/freerar-gui` (+ `TryExec`), the SVG
+  icon, `frar.1` man page and docs under `share/doc/freerar/`; `--uninstall`
+  removes them. `tests/installer_tests.sh` (38 checks, `make test-installer`)
+  covers tarball install, self-extracting install, `--user`, uninstall, PATH
+  resolution via RUNPATH and error handling; CI runs it on x86_64 and ARM64.
+
 ### Added (ARM64 support)
 
 - **Linux ARM64 (aarch64)**: new CI job on `ubuntu-24.04-arm` runs unit tests,

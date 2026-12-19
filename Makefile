@@ -10,7 +10,7 @@ GUI      := $(GUI_BUILD)/freerar-gui
 FFI_LIB  := target/release/libfreerar_ffi.so
 JOBS     := $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all cli gui test test-cli test-gui install uninstall clean fmt clippy
+.PHONY: all cli gui test test-cli test-gui test-installer install uninstall clean fmt clippy
 
 all: cli gui
 
@@ -35,6 +35,9 @@ test-gui: gui
 	$(CMAKE) --build $(GUI_BUILD) --target freerar-gui-smoke -j$(JOBS)
 	@echo "GUI smoke harness built: $(GUI_BUILD)/freerar-gui-smoke"
 	@echo "Run: QT_QPA_PLATFORM=offscreen $(GUI_BUILD)/freerar-gui-smoke <archive> <outdir> [password] [encrypted_entry]"
+
+test-installer: gui
+	bash tests/installer_tests.sh </dev/null
 
 install: all
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/lib \

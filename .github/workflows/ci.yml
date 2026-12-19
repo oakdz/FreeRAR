@@ -47,6 +47,8 @@ jobs:
           printf 'hello ci\n' > /tmp/frar_ci.txt
           ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
+      - name: Linux installer tests
+        run: bash tests/installer_tests.sh
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
@@ -89,6 +91,8 @@ jobs:
           printf 'hello ci\n' > /tmp/frar_ci.txt
           ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
+      - name: Linux installer tests
+        run: bash tests/installer_tests.sh
 
   freebsd:
     runs-on: ubuntu-latest

@@ -118,8 +118,10 @@ attached:
 
 | Asset | What it is |
 |---|---|
-| `FreeRAR-0.1.0-linux-x86_64.tar.gz` | Linux x64 bundle: `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page, docs |
+| `FreeRAR-0.1.0-linux-x86_64.tar.gz` | Linux x64 bundle: `frar`, `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page, docs |
+| `FreeRAR-0.1.0-linux-x86_64-installer.sh` | Self-extracting Linux x64 installer (`--user`, `--system`, `--prefix DIR`, `--uninstall`) |
 | `FreeRAR-0.1.0-linux-aarch64.tar.gz` | Linux ARM64 bundle (same contents, built on `ubuntu-24.04-arm`) |
+| `FreeRAR-0.1.0-linux-aarch64-installer.sh` | Self-extracting Linux ARM64 installer |
 | `FreeRAR-0.1.0-x64.msi` | Windows x64 installer (Start Menu + Desktop shortcuts) |
 | `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows x64 portable folder (no install) |
 | `FreeRAR-0.1.0-arm64.msi` | Windows ARM64 installer (built on `windows-11-arm`, MSYS2 CLANGARM64) |
