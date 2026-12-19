@@ -1,0 +1,163 @@
+.TH FRAR 1 "December 2026" "FreeRAR 0.1.0" "User Commands"
+.SH NAME
+frar \- FreeRAR friendly cross-platform archive tool
+.SH SYNOPSIS
+.B frar
+.I command
+.RI [ options ]
+.I archive
+.RI [ arguments ...]
+.br
+.B freerar-gui
+.RI [ archive ]
+.SH DESCRIPTION
+.B frar
+creates, lists, tests, extracts and converts archive files. It reads ZIP, JAR,
+7z, RAR/RAR5, tar and compressed tar, ISO, CAB, CPIO, AR, XAR, RPM, DEB and
+single-file gzip, xz, bzip2, zstandard, lz4, lzma and compress streams through
+libarchive. It writes 7z, ZIP, JAR, tar, tar.gz, tar.xz, tar.bz2, tar.zst,
+tar.lz4, gzip, bzip2, xz, zstd, lz4, cpio, ar, iso and xar archives.
+.PP
+ZIP and JAR archives can be created with AES-256 (WinZip AE-2) or legacy
+ZipCrypto encryption and encrypted ZIP/JAR archives (AES-128/192/256, AE-1/AE-2
+and ZipCrypto) can be listed, tested and extracted. Other encrypted formats
+(e.g. 7z/RAR) are not decrypted; use 7z or unrar for those.
+.PP
+.B freerar-gui
+is the Qt 6 / QML desktop application: open archives, browse folders and
+search without extracting, preview files in-app with an Extract As option,
+create encrypted archives, test integrity, and switch on Liquid Glass in
+Settings.
+.SH COMMANDS
+.TP
+.BI create ", " c ", " a ", " add
+.B frar create \fIarchive\fR \fIinput\fR...
+Create a new archive. Options: \fB-f/\-\-format\fR (7z, zip, jar, tar,
+tar.gz, tar.xz, tar.bz2, tar.zst, tar.lz4, gz, bz2, xz, zst, lz4, cpio, ar,
+iso, xar), \fB-0\fR..\fB-9\fR / \fB-l/\-\-level\fR N, \fB\-\-exclude\fR PAT,
+\fB-L/\-\-dereference\fR, \fB-p\fR (prompt password), \fB\-\-password\fR PW,
+\fB\-\-password\-file\fR FILE, \fB\-\-zipcrypto\fR.
+.TP
+.BI add " archive input..."
+Add files or folders to an existing archive (extract to temp, merge, rebuild).
+Encrypted ZIP/JAR stay encrypted with the same password. Accepts -p,
+--password, --password-file.
+.TP
+.BI delete " archive pattern..." " (aliases: rm, del, remove)"
+Delete matching entries from an existing archive and rebuild it. Patterns are
+globs; =literal matches an exact path (and children for folders). Accepts
+password options. Refuses to leave an archive empty.
+.TP
+.BI extract ", " x ", " e
+.B frar extract [options] \fIarchive\fR [pattern...]
+Options: \fB-C/\-\-directory/\-\-output\fR DIR, \fB-o/\-\-overwrite\fR
+ask|overwrite|skip|rename, \fB\-\-no-symlinks\fR, \fB\-\-no-permissions\fR,
+\fB\-\-no-times\fR, \fB-p\fR, \fB\-\-password\fR, \fB\-\-password\-file\fR,
+\fB\-\-max-entries\fR N, \fB\-\-max-total-size\fR SIZE, \fB\-\-max-file-size\fR
+SIZE (sizes accept K/M/G suffixes, 1024-based).
+.TP
+.BI list ", " l
+.B frar list [\fB-s\fR|\fB\-\-short\fR] [\fB\-\-json\fR] \fIarchive\fR
+List contents.
+.TP
+.BI test ", " t
+.B frar test [\fB-p\fR|\fB\-\-password\fR PW|\fB\-\-password\-file\fR FILE] \fIarchive\fR
+Read every entry and verify checksums/authentication.
+.TP
+.BI info ", " i
+.B frar info [\fB\-\-json\fR] \fIarchive\fR
+Show format, entry counts, sizes and compression ratio.
+.TP
+.B convert
+.B frar convert [options] \fIsource\fR \fIdestination\fR
+Convert via a temporary directory. \fB-f\fR, \fB-0\fR..\fB-9\fR,
+\fB\-\-exclude\fR, source password options, \fB\-\-new-password\fR,
+\fB\-\-new-password\-file\fR, \fB\-\-zipcrypto\fR.
+.TP
+.B formats
+.B frar formats [\fB\-\-json\fR]
+Show supported writable formats, their capabilities and encryption support.
+.TP
+.B hash
+.B frar hash \fIfile\fR
+Print the SHA-256 hash.
+.TP
+.B verify
+.B frar verify \fIfile.sha256\fR | \fIarchive\fR
+Verify SHA-256 checksums. With an archive name, the sidecar
+archive.sha256 is used. Accepts GNU sha256sum, BSD "SHA256 (name) = hash"
+and bare-hash checksum files. Exit 0 if all match, 1 otherwise.
+.TP
+.B completion
+.B frar completion bash|zsh|fish|powershell|elvish
+Print shell completion code.
+.SH GENERAL OPTIONS
+.TP
+.BR \-q ", " \-\-quiet
+Suppress progress output.
+.TP
+.BR \-v ", " \-\-verbose
+Print per-entry progress lines on non-terminal stderr.
+.TP
+.BR \-h ", " \-\-help " / " \-V ", " \-\-version
+Usage and version.
+.SH PATTERNS
+Extraction patterns are globs (\fB*\fR matches any characters including /,
+\fB?\fR one character). A pattern without / also matches base names. A
+pattern naming a folder selects its contents. \fB=path\fR selects a literal
+path and, for folders, its children. Create exclude patterns use the same
+glob syntax.
+.SH OVERWRITE MODES
+ask (default; prompt when stdin is a TTY, otherwise skip), overwrite, skip,
+rename (write "name (1).ext"). yes/no are aliases for overwrite/skip.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+General or I/O error, or cancelled.
+.TP
+.B 2
+Usage error.
+.TP
+.B 3
+Unsupported format, method or feature.
+.TP
+.B 4
+Corrupt archive.
+.TP
+.B 5
+Password required, wrong password, or encrypted format that cannot be decrypted.
+.TP
+.B 6
+Blocked by a safe-extraction limit.
+.SH SECURITY
+Extraction never writes outside the destination directory. Leading roots and
+drive letters are stripped; components containing .., colons or Windows
+reserved device names are skipped; symlinks are created only when their target
+is relative and stays inside the destination. Archive content is never
+executed. See docs/SECURITY.md.
+.SH EXAMPLES
+.TP
+.B frar c backup.7z ~/Documents
+Create a 7z archive.
+.TP
+.B frar c --password "$(cat pw)" -f zip private.zip secrets/
+Create an AES-256 encrypted ZIP.
+.TP
+.B frar x -q --password secret -C ~/restore private.zip -o rename
+Extract an encrypted ZIP, renaming conflicts.
+.TP
+.B frar convert backup.zip backup.tar.zst -9
+Convert between formats.
+.TP
+.B frar i --json backup.7z
+Machine-readable archive summary.
+.SH SEE ALSO
+.BR tar (1), unzip (1), 7z (1), bsdtar (1)
+.PP
+Documentation: README.md, docs/CLI.md, docs/USER-GUIDE.md, docs/FORMATS.md,
+docs/BUILDING.md, docs/ARCHITECTURE-RUST.md, docs/SECURITY.md, docs/ROADMAP.md.
+.SH LICENSE
+GNU General Public License v3.0 or later. No warranty.

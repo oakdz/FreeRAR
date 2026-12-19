@@ -1,0 +1,18 @@
+# Rust
+target/
+# Qt/QML GUI build
+gui/build/
+# packaging / editors
+dist/
+*.o
+*.swp
+__pycache__/
+# legacy C++ prototype
+legacy-cpp/build/
+CMakeCache.txt
+CMakeFiles/
+
+# generated packaging artifacts
+packaging/windows/stage/
+packaging/windows/FreeRAR.generated.wxs
+*.msi

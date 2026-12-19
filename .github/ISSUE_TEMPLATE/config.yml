@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/OWNER/freerar/blob/main/docs/USER-GUIDE.md
+    about: User guide, CLI reference, formats, build instructions and roadmap
+  - name: Security issue
+    url: https://github.com/OWNER/freerar/security/advisories/new
+    about: Please report vulnerabilities privately, not as public issues

@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cargo rustc libarchive-dev cmake \
+            qt6-base-dev qt6-declarative-dev libqt6opengl6-dev libgl1-mesa-dev
+      - name: Test
+        run: |
+          cargo test --release
+          cargo build --release
+          FREERAR=$PWD/target/release/frar bash tests/run_tests.sh
+          FRAR=$PWD/target/release/frar bash tests/cli_tests.sh
+      - name: Build QML GUI
+        run: |
+          cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build gui/build -j4
+      - name: Package Linux bundle
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          STAGE="dist/FreeRAR-${VERSION}-linux-x86_64"
+          mkdir -p "$STAGE"
+          cp target/release/frar "$STAGE/"
+          cp gui/build/freerar-gui "$STAGE/"
+          cp gui/build/libfreerar_ffi.so "$STAGE/"
+          cp packaging/freerar.desktop packaging/freerar.svg "$STAGE/"
+          cp docs/man/frar.1 "$STAGE/"
+          cp README.md LICENSE CHANGELOG.md CODE_OF_CONDUCT.md "$STAGE/"
+          cp -r docs "$STAGE/docs"
+          tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-x86_64.tar.gz" "FreeRAR-${VERSION}-linux-x86_64"
+          (cd dist && sha256sum "FreeRAR-${VERSION}-linux-x86_64.tar.gz" > "FreeRAR-${VERSION}-linux-x86_64.tar.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeRAR-linux-x86_64
+          path: dist/*
+
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WiX Toolset (v4+ CLI)
+        run: dotnet tool install --global wix
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            make
+            cmake
+            ninja
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-qt6-tools
+      - name: Build Windows MSI
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          ./packaging/windows/build-msi.ps1 -Version $version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeRAR-windows-msi
+          path: dist/*.msi
+
+  publish-release:
+    needs: [release-linux, release-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List artifacts
+        run: find artifacts -type f -maxdepth 3
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/**/*
+          body: |
+            ## FreeRAR ${{ github.ref_name }}
+
+            Free and open-source archive manager — Rust engine, `frar` CLI and Qt 6 / QML desktop app.
+
+            ### Downloads
+            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` (contains `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page and docs) + `.sha256`
+            - **Windows x64**: `FreeRAR-*-x64.msi`
+
+            ### Verify checksums
+            ```sh
+            sha256sum -c FreeRAR-*-linux-x86_64.tar.gz.sha256
+            ```
+
+            ### Highlights
+            - Create/extract/list/test/convert 18 formats (7z, zip, jar, tar.*, gz/bz2/xz/zst/lz4, cpio, ar, iso, xar); read RAR/RAR5, CAB, LHA, RPM, DEB and all ZIP-based formats
+            - AES-256 / AES-128/192 / ZipCrypto encrypted ZIP/JAR (create + decrypt)
+            - `frar add` / `frar delete` (rewrite-based editing), `frar verify` for `.sha256` sidecars, `frar formats --json`
+            - Classic WinRAR / 7-Zip / Ark style GUI: sortable table, breadcrumbs, search, in-app preview, built-in file manager window, Extract Here / Extract to folder, context menu, SHA-256 checksum
+
+            See `CHANGELOG.md` and `docs/` in the bundle for full documentation.

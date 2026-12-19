@@ -1,0 +1,72 @@
+name: Bug report
+description: Something is broken in frar (CLI), freerar-gui (GUI) or the core engine
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please include enough detail
+        that it can be reproduced. For security issues, do **not** open a public
+        issue — see docs/SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: FreeRAR version
+      description: Output of `frar --version` or Help → About FreeRAR
+      placeholder: "0.1.0 (libarchive 3.8.11)"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI (`frar`)
+        - GUI (`freerar-gui`)
+        - Rust core / archive engine
+        - Windows MSI / packaging
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: "Arch Linux x86_64, dwm (X11) — or Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands or clicks; attach or describe the archive if relevant
+      placeholder: |
+        1. Run `frar c ...`
+        2. Run `frar x ...`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior (include error messages, exit codes, screenshots)
+    validations:
+      required: true
+  - type: input
+    id: archive
+    attributes:
+      label: Archive format / type (if relevant)
+      placeholder: "zip with AES-256, tar.xz, 7z, ..."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / terminal output
+      render: shell
+      description: Run with `-v` for CLI details, or launch `freerar-gui` from a terminal to capture QML errors

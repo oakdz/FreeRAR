@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cargo rustc libarchive-dev cmake \
+            qt6-base-dev qt6-declarative-dev libqt6opengl6-dev libgl1-mesa-dev python3-pip
+          pip install --break-system-packages cryptography || true
+      - name: Rust unit tests
+        run: cargo test --release
+      - name: Build CLI (release)
+        run: cargo build --release
+      - name: Legacy CLI suite (91 assertions)
+        run: FREERAR=$PWD/target/release/frar bash tests/run_tests.sh
+      - name: Extended CLI suite (formats, encryption, convert, limits, JSON)
+        run: FRAR=$PWD/target/release/frar bash tests/cli_tests.sh
+      - name: Build QML GUI + smoke harness
+        run: |
+          cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release -DFREERAR_BUILD_SMOKE=ON
+          cmake --build gui/build -j4
+      - name: GUI smoke test (offscreen)
+        run: |
+          mkdir -p /tmp/frar_ui
+          printf 'hello ci\n' > /tmp/frar_ci.txt
+          QT_QPA_PLATFORM=offscreen ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
+          QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
+
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y rust libarchive cmake qt6-base qt6-declarative pkgconf
+          run: |
+            cargo build --release
+            cargo test --release
+            FREERAR=$PWD/target/release/frar bash tests/run_tests.sh
+            FRAR=$PWD/target/release/frar bash tests/cli_tests.sh
+
+  windows-msys2:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            cmake
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+      - name: Build CLI + unit tests
+        run: |
+          cargo build --release
+          cargo test --release
+      - name: Extended CLI suite (best effort on Windows)
+        continue-on-error: true
+        run: FRAR=$PWD/target/release/frar.exe bash tests/cli_tests.sh
+      - name: Build QML GUI
+        run: |
+          cmake -S gui -B gui/build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+          cmake --build gui/build
+
+  windows-msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WiX Toolset (v4+ CLI)
+        run: dotnet tool install --global wix
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            make
+            cmake
+            ninja
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-qt6-tools
+      - name: Build Windows stage + MSI
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          ./packaging/windows/build-msi.ps1 -Version 0.1.0
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeRAR-windows-msi
+          path: dist/*.msi

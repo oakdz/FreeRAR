@@ -1,0 +1,149 @@
+# Changelog
+
+All notable changes to FreeRAR are documented here. The project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added (Ark / WinRAR / 7-Zip feature pass)
+
+- **Add to archive** (`frar add <archive> <files>...`, GUI toolbar **Add** /
+  Archive → Add Files…): rewrite-based merge into an existing archive;
+  encrypted ZIP/JAR stay encrypted with the same password/crypto. Supported
+  for every multi-file format FreeRAR writes (not single-file streams).
+- **Delete entries** (`frar delete <archive> <pattern>...`, aliases `rm`/`del`;
+  GUI toolbar **Delete**, Archive menu, row context menu): rewrite-based
+  removal with confirmation dialog and glob/literal patterns.
+- **Extract Here** and **Extract to "<folder>\"** quick actions (Archive
+  menu), alongside the existing Extract… dialog.
+- **Sortable columns** in GUI: click Name / Size / Type / Modified / Mode
+  headers to sort ascending/descending (folders stay first, ▲/▼ indicator).
+- **Row context menu**: View/Preview, Extract…, Extract This File As…,
+  Delete from Archive….
+- **Checksum (SHA-256)…** for the open archive (Archive menu, FFI `hash` op).
+- **Ctrl+F** focuses the archive search box.
+- **Built-in file manager is now movable and resizable**: drag its heading bar
+  to move, drag the bottom-right grip to resize; it opens centered.
+- Theme adjusted toward KDE Ark/Breeze: slightly rounded corners (cards 8,
+  buttons/inputs 6, rows 4, dialogs 10, badges 4), Breeze blue selection
+  (`#3DAEE9`), Breeze Light/Dark surfaces, still flat with no hover effects or
+  animations.
+
+### Changed
+
+- **Classic-only pass (no modern look, no icons):** removed all icon glyphs —
+  toolbar buttons are now plain text buttons (New, Open, Add, Extract, Test,
+  Delete, Info, Settings, Dark/Light), file-list badges (`D/F/L/E`) are gone
+  (folders just end with `/`), file-manager places/rows are text-only, the
+  preview header badge was removed and the resize grip is an invisible hit
+  area. Theme flattened to a classic Windows/7-Zip palette with 0 radius
+  everywhere, square checkboxes, plain grey buttons (simple instant hover
+  tint, no fade), no modern styling left. Restored the default Qt `MenuBar`
+  delegate with `palette.mid` set to a classic light-blue highlight so
+  File/Archive/View/Tools/Help open correctly again (the earlier custom
+  delegate broke clicks); dropdown menus keep the plain themed highlight.
+- Top menu bar items (File / Archive / View / Tools / Help) now highlight with
+  the Breeze blue accent and white text on hover/open instead of the pale
+  default background (custom `MenuBarItem` delegate); dropdown items use
+  `theme.hover` via `AppMenu`.
+- **All dialogs are now separate OS windows** (`popupType: Popup.Window`,
+  Qt 6.8+): FileBrowserDialog, Extract, Create, Settings, Preview, Password,
+  message and delete-confirmation windows carry proper window titles, can be
+  moved/minimized independently behind the main window, and are centered over
+  the main window when opened. FileBrowserDialog keeps its drag heading and
+  resize grip.
+- GUI redesigned to a **plain 7-Zip-style layout**: square corners (all radii
+  0), flat grey buttons, classic blue selection with white text, compact
+  24-px rows, no hover effects and no animations/transitions anywhere; menu bar
+  (File / Archive / View / Tools / Help), flat toolbar (New, Open, Extract,
+  Test, Info, Settings, theme toggle), address bar with ↑ Up + breadcrumb path
+  + search, dense file table (Name / Size / Type / Modified / Mode), status
+  bar with busy progress/Cancel and compressed size, welcome screen with
+  Recent archives. Keyboard shortcuts Ctrl+N/O/E/T/W/Q/, and Ctrl+P.
+- **Liquid Glass removed** (UI, settings, theme properties, blurred orbs,
+  glass sheens). The old sidebar layout and Show-sidebar setting are gone;
+  recent archives live on the welcome screen and in File → Open Recent.
+- Theme rebalanced to a classic modern palette: moderate radii (cards 10,
+  buttons/inputs 8, rows 6, dialogs 16, badges 6), flat Light/Dark panels,
+  toolbar/header/status surfaces.
+- All hover animations, hover color changes, springs, dialog fades and
+  animated checkboxes removed (plain square checkbox with check mark, plain
+  flat buttons). `AppButton` and `ToolbarButton` rewritten as flat square
+  controls; `GlassCard` removed.
+
+### Added
+
+- `frar verify <file.sha256|archive>`: verifies SHA-256 checksum sidecars
+  (GNU sha256sum, BSD `SHA256 (name) = hash`, and bare-hash formats, multiple
+  entries, relative paths resolved against the checksum file). Plain `.tar.gz`
+  and `.tar.xz` archives themselves remain fully supported for create/list/
+  test/extract/convert (not encrypted — tar has no native encryption).
+- Fixed GUI: **Create Archive format dropdown** now lists every format name
+  (ZIP, JAR, TAR, tar.gz/xz/bz2/zst/lz4, gz, bz2, xz, zst, lz4, cpio, ar, iso,
+  xar) — the custom ComboBox delegate now reads `ItemDelegate.text` bound to
+  `textAt(index)` instead of an unresolved `modelData` lookup.
+- Windows MSI installer packaging: `packaging/windows/build-stage-msys2.sh`,
+  `packaging/windows/build-msi.ps1`, WiX v4 source generation with stable
+  component GUIDs, Start Menu + Desktop shortcuts, fixed UpgradeCode, docs in
+  `packaging/windows/README.md`, and a `windows-msi` CI job.
+- GUI: built-in themed **FileBrowserDialog** (places sidebar, breadcrumb, Up,
+  folder filter, "Archives only" and "Hidden" toggles, multi-select for Add
+  Files, save-file name entry, folder picker) now powers **Open Archive**,
+  **Save Archive As**, **Add Files / Add Folder**, **Extract destination
+  Browse**, and **Extract As** — replacing the unthemed Qt fallback file
+  dialogs that appeared on non-portal desktops such as dwm.
+- `tests/cli_tests.sh` / `tests/run_tests.sh` detach stdin (`exec </dev/null`)
+  and the Makefile redirects stdin so interactive overwrite prompts can never
+  block `make test`.
+
+## [0.1.0] — 2026-12-19
+
+First Rust-based release (replaces the earlier C++ prototype, kept in
+`legacy-cpp/` as a parity oracle).
+
+### Added
+
+- **Rust workspace** (`freerar-core`, `freerar-cli`, `freerar-ffi`) implementing
+  the approved architecture in `docs/ARCHITECTURE-RUST.md`.
+- **`frar` CLI** (binary from crate `freerar-cli`): `create|c`, `extract|x`,
+  `list|l`, `test|t`, `info|i`, `convert`, `formats`, `hash`, `completion`.
+  `--json` output for list/info/formats, `-q`/`-v`, stable exit codes 0–6,
+  safe-limit flags, SIGINT cancellation, SIGPIPE-friendly output.
+- **Password-protected ZIP/JAR**: built-in safe-Rust ZIP engine (ZIP64,
+  store/deflate) with AES-256 AE-2 creation, ZipCrypto creation (legacy
+  option), and AES-128/192/256 (AE-1/AE-2) + ZipCrypto decryption; password
+  prompt (`-p`), `--password`, `--password-file`, `--zipcrypto`.
+- **Formats**: creation of 18 formats (7z, zip, jar, tar, tar.gz, tar.xz,
+  tar.bz2, tar.zst, tar.lz4, gz, bz2, xz, zst, lz4, cpio, ar, iso, xar);
+  JAR auto-manifest; reading of all libarchive formats (rar/rar5, cab, lha,
+  rpm, deb/ar, iso, cpio, xar, warc, mtree, lzma, lzip, compress, ZIP-based
+  formats). Single-file compression formats round-trip cleanly.
+- **Qt 6 / QML GUI** (`freerar-gui`): modern layout with sidebar (recent
+  archives, live archive info), breadcrumb navigation, whole-archive search,
+  entries table, drag & drop, status-bar progress with cancel, overwrite
+  prompt, **in-app preview without extraction** (text/image/hex) with
+  **Extract As…** and **Open with Default App**, password dialogs, Create
+  dialog (all formats, compression, excludes, symlinks, password + strength +
+  AES/ZipCrypto), Extract dialog (overwrite policy, selected-only, preserve,
+  no-symlinks, password), Test, persistent Settings.
+- **Appearance**: System/Light/Dark themes, compact mode, and **Liquid Glass**
+  mode (soft gradient backdrop, blurred orbs, translucent glass panels).
+- **Core API**: `list`, `extract`, `create`, `test`, `read_entry`,
+  `extract_entry_to`, `convert`, `sha256_file`, capability registry, path
+  sanitizer, symlink containment, limits, zeroizing `SecretString`,
+  cancellation via token.
+- **FFI** (`freerar-ffi` + `gui/src/freerar_ffi.h`): C ABI, JSON request/result,
+  progress/cancel/ask callbacks, `catch_unwind` at the boundary.
+- **Docs**: README, CLI reference, user guide, formats, building, Rust
+  architecture, security model, roadmap, contributing, man page `frar.1`.
+- **Tests**: Rust unit tests, 91-assertion legacy CLI suite (reused as oracle),
+  165-assertion extended CLI suite (formats, encryption, cross-checks with
+  independent Python AES/ZipCrypto reference, convert, limits, JSON, exit
+  codes, traversal attacks), offscreen QML smoke + screenshot harness.
+- **Top-level Makefile**: `cli`, `gui`, `test`, `test-gui`, `install`.
+
+### Known limitations
+
+- Encrypted 7z/RAR decryption not supported (ZIP/JAR only).
+- No in-place archive editing, multi-volume archives, archive repair, or
+  dynamic plugins yet. GUI is single-selection without tabs/task-manager panel.

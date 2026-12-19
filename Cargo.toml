@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/freerar-core",
+    "crates/freerar-cli",
+    "crates/freerar-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["FreeRAR contributors"]
+
+[workspace.dependencies]
+libc = "0.2"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+aes = "0.8"
+hmac = "0.12"
+sha1 = "0.10"
+sha2 = "0.10"
+pbkdf2 = "0.12"
+crc32fast = "1"
+rand = "0.8"
+zeroize = "1"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+rpassword = "7"
+ctrlc = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
