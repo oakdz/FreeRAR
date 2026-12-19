@@ -9,6 +9,7 @@ package org.freerar.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
@@ -16,6 +17,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.InputType;
@@ -159,15 +161,79 @@ public class MainActivity extends Activity {
             deleteRecursive(workRoot);
             if (count <= 0) {
                 toast("FreeRAR: archive is empty");
-            } else {
-                toast("FreeRAR: extracted " + count + " file" + (count == 1 ? "" : "s")
-                        + " to Downloads/FreeRAR/" + baseName);
+                finish();
+                return;
             }
+            showSuccessDialog(count, baseName);
+            return;
         } catch (Exception e) {
             String msg = e.getMessage();
             toast("FreeRAR: " + (msg == null || msg.isEmpty() ? "extraction failed" : msg));
         }
         finish();
+    }
+
+    // Success dialog: "File extracted successfully" with an Open button that
+    // opens the extraction folder in the system file manager / DocumentsUI.
+    private void showSuccessDialog(int count, String baseName) {
+        mainHandler.post(() -> {
+            String message = "File extracted successfully\n\n"
+                    + count + " file" + (count == 1 ? "" : "s")
+                    + " in Download/FreeRAR/" + baseName;
+            new AlertDialog.Builder(this)
+                    .setTitle("FreeRAR")
+                    .setMessage(message)
+                    .setCancelable(false)
+                    .setPositiveButton("Open", (d, w) -> {
+                        openExtractedFolder(baseName);
+                        finish();
+                    })
+                    .setNegativeButton("Close", (d, w) -> finish())
+                    .show();
+        });
+    }
+
+    private void openExtractedFolder(String baseName) {
+        String docId = "primary:Download/FreeRAR/" + baseName;
+        Uri docUri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", docId);
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(view);
+            return;
+        } catch (Exception ignored) {
+        }
+        // Explicit DocumentsUI entry points (Google Files / AOSP Files).
+        for (String pkg : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) {
+            try {
+                Intent view = new Intent(Intent.ACTION_VIEW);
+                view.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
+                view.setComponent(new ComponentName(pkg, "com.android.documentsui.files.FilesActivity"));
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(view);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        // Third-party file managers (MiXplorer, Amaze, FX, ...).
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(docUri, "resource/folder");
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(view);
+            return;
+        } catch (Exception ignored) {
+        }
+        // Last resort: the system Downloads screen.
+        try {
+            Intent dl = new Intent("android.intent.action.VIEW_DOWNLOADS");
+            dl.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(dl);
+            return;
+        } catch (Exception ignored) {
+        }
+        toast("FreeRAR: extracted to Download/FreeRAR/" + baseName);
     }
 
     private String promptPassword(String title) {

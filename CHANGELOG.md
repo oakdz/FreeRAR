@@ -28,6 +28,13 @@ All notable changes to FreeRAR are documented here. The project uses
   `FreeRAR-<ver>-android-arm64.apk` (~3.9 MB). CI `android-apk` job and
   Release `release-android` job build and verify it (`apksigner verify`,
   `aapt2 dump badging`); the release attaches the APK and `SHA256SUMS`.
+- Success dialog: after extraction the app shows **"File extracted
+  successfully"** (`N files in Download/FreeRAR/<name>`) with **Open** and
+  **Close** buttons. **Open** launches the folder in DocumentsUI / the user's
+  file manager (SAF directory URI `primary:Download/FreeRAR/<name>` with
+  `vnd.android.document/directory`; falls back to explicit Google/AOSP
+  DocumentsUI, `resource/folder` file managers, the system Downloads screen,
+  then a toast).
 - Host tests `tests/android_extract_test.sh` (24 checks) compile the JNI
   extraction core with `-DFREERAR_HOST_TEST` against system libarchive and
   cover zip/7z extraction, encrypted-zip password states, traversal/symlink
