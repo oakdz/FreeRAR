@@ -5,6 +5,26 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (Android / Termux support)
+
+- **Termux installer** `packaging/android/termux-install.sh` (also attached to
+  releases as `FreeRAR-<ver>-termux-install.sh`): installs `rust`, `libarchive`,
+  `clang`, `make`, `pkg-config`, `curl`, `termux-api`, downloads the release
+  source tarball from GitHub, builds `frar` against Termux's libarchive
+  (RAR/RAR5, 7z, ZIP, TAR, ISO, CAB, LHA, ...), and installs `$PREFIX/bin/frar`,
+  `frar.1`, bash/zsh/fish completions, `frar-pick` and a
+  `~/.shortcuts/FreeRAR Extract` Termux:Widget shortcut.
+- **`frar-pick`**: Android file-picker helper using `termux-storage-get`
+  (Termux:API). Detects encrypted archives (exit 5), prompts for the password,
+  extracts into `~/storage/downloads/FreeRAR/<timestamp>/`, and sends a
+  `termux-toast` on completion.
+- CI adds an `android-check` job (`cargo check --target
+  aarch64-linux-android` and `x86_64-linux-android` for `freerar-cli`) and
+  runs `tests/android_script_tests.sh` (21 checks, `make test-android`) on both
+  Linux jobs.
+- Docs: README "Android (Termux)" section, `docs/BUILDING.md` Android notes,
+  `docs/PUBLISHING.md` release asset entry.
+
 ### Added (new logo)
 
 - New FreeRAR logo (`packaging/freerar.svg`): the WinRAR-style stack of three

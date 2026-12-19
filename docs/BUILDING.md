@@ -65,6 +65,39 @@ The `Makefile` `install` target works on any architecture; `freerar-gui` has
 RUNPATH `$ORIGIN:$ORIGIN/../lib` so `$(PREFIX)/bin/freerar-gui` finds
 `$(PREFIX)/lib/libfreerar_ffi.so`.
 
+### Android (Termux)
+
+Termux provides `rust`, `libarchive` (full codec set: zlib, bzip2, xz, zstd,
+lz4, OpenSSL — so RAR/RAR5, 7z, ZIP, TAR etc. all work) and `clang`. The
+supported route is `packaging/android/termux-install.sh`:
+
+```sh
+# inside Termux on Android
+pkg install -y curl
+bash <(curl -fsSL https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh)
+# or from a release asset:
+#   curl -fsSL .../FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh
+```
+
+It installs dependencies (`pkg install rust libarchive clang make pkg-config
+curl termux-api`), downloads the release source tarball, builds
+`frar` with `RUSTFLAGS="-L native=$PREFIX/lib" cargo build --release --locked
+-p freerar-cli --bin frar`, installs `$PREFIX/bin/frar`, the man page,
+completions, `frar-pick` (Android file picker via Termux:API) and a
+`~/.shortcuts/FreeRAR Extract` Termux:Widget shortcut.
+
+- `packaging/android/frar-pick`: uses `termux-storage-get` to pick an archive,
+  detects password-protected archives (exit 5) and prompts, extracts into
+  `~/storage/downloads/FreeRAR/<timestamp>/`, toasts the result.
+- Host-side tests: `tests/android_script_tests.sh` (`make test-android`) mock
+  `termux-storage-get` and exercise plain/encrypted/wrong-password/cancel
+  flows against the real `frar` binary; CI also runs
+  `cargo check --target aarch64-linux-android -p freerar-cli` (plus
+  `x86_64-linux-android`).
+- Android needs `termux-setup-storage` once to access
+  `~/storage/downloads` / `~/storage/shared`. Android 10+ scoped storage is
+  handled by Termux's shared-storage symlinks and the Termux:API picker.
+
 ### Linux installer
 
 `packaging/linux/install.sh` installs a staged bundle (the same layout as the

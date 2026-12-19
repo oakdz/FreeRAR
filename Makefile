@@ -10,7 +10,7 @@ GUI      := $(GUI_BUILD)/freerar-gui
 FFI_LIB  := target/release/libfreerar_ffi.so
 JOBS     := $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all cli gui test test-cli test-gui test-installer install uninstall clean fmt clippy
+.PHONY: all cli gui test test-cli test-gui test-installer test-android install uninstall clean fmt clippy
 
 all: cli gui
 
@@ -38,6 +38,9 @@ test-gui: gui
 
 test-installer: gui
 	bash tests/installer_tests.sh </dev/null
+
+test-android: cli
+	bash tests/android_script_tests.sh </dev/null
 
 install: all
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/lib \

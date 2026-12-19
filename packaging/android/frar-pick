@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# FreeRAR Android helper — pick an archive with Android's file picker
+# (Termux:API) and extract it into ~/storage/downloads/FreeRAR/<timestamp>/.
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+
+FRAR="${FRAR_BIN:-${PREFIX:-/data/data/com.termux/files/usr}/bin/frar}"
+DEST_BASE="${FRAR_PICK_DEST:-$HOME/storage/downloads/FreeRAR}"
+
+if ! command -v termux-storage-get >/dev/null 2>&1; then
+    echo "frar-pick needs Termux:API:" >&2
+    echo "  pkg install termux-api" >&2
+    echo "  and install the Termux:API app (F-Droid), then run frar-pick again." >&2
+    exit 1
+fi
+if [ -z "${FRAR_PICK_DEST:-}" ] && [ ! -d "$HOME/storage/downloads" ]; then
+    echo "No access to ~/storage/downloads. Run 'termux-setup-storage' first and allow storage access." >&2
+    exit 1
+fi
+if [ ! -x "$FRAR" ]; then
+    echo "frar not found at $FRAR (run termux-install.sh first)." >&2
+    exit 1
+fi
+
+TMP_ROOT="${TMPDIR:-${PREFIX:-/tmp}/tmp}"
+mkdir -p "$TMP_ROOT" 2>/dev/null || TMP_ROOT="/tmp"
+TMP="$(mktemp -d "$TMP_ROOT/frar-pick.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+PICKED="$TMP/archive"
+
+echo "==> Choose an archive in the Android file picker..."
+termux-storage-get "$PICKED" >/dev/null 2>&1 || true
+if [ ! -s "$PICKED" ]; then
+    echo "No archive selected." >&2
+    exit 1
+fi
+
+STAMP="$(date +%Y%m%d-%H%M%S)"
+DEST="$DEST_BASE/$STAMP"
+mkdir -p "$DEST"
+
+PASSWORD=""
+run_extract() {
+    if [ -n "$PASSWORD" ]; then
+        "$FRAR" x -q -o rename --password "$PASSWORD" -C "$DEST" "$PICKED"
+    else
+        "$FRAR" x -q -o rename -C "$DEST" "$PICKED"
+    fi
+}
+
+if ! run_extract; then
+    set +e
+    "$FRAR" t -q "$PICKED" >/dev/null 2>&1
+    test_code=$?
+    set -e
+    if [ "$test_code" -eq 5 ]; then
+        read -rsp "Archive password: " PASSWORD
+        echo
+        if ! run_extract; then
+            echo "Extraction failed (wrong password or corrupt archive)." >&2
+            rm -rf "$DEST"
+            exit 1
+        fi
+    else
+        echo "Extraction failed (unsupported or corrupt archive)." >&2
+        rm -rf "$DEST"
+        exit 1
+    fi
+fi
+
+COUNT="$(ls -A "$DEST" 2>/dev/null | wc -l | tr -d ' ')"
+echo "Extracted $COUNT item(s) to $DEST"
+if command -v termux-toast >/dev/null 2>&1; then
+    termux-toast -g middle "FreeRAR: extracted to $DEST" 2>/dev/null || true
+fi

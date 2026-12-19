@@ -59,6 +59,8 @@ jobs:
           tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-x86_64.tar.gz" "FreeRAR-${VERSION}-linux-x86_64"
           bash packaging/linux/build-installer.sh "$STAGE" \
             "dist/FreeRAR-${VERSION}-linux-x86_64-installer.sh" "${VERSION}" x86_64
+          cp packaging/android/termux-install.sh "dist/FreeRAR-${VERSION}-termux-install.sh"
+          chmod +x "dist/FreeRAR-${VERSION}-termux-install.sh"
       - uses: actions/upload-artifact@v4
         with:
           name: FreeRAR-linux-x86_64
@@ -220,7 +222,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.tar.gz *.msi *.zip *-installer.sh > SHA256SUMS
+          sha256sum *.tar.gz *.msi *.zip *-installer.sh *-termux-install.sh > SHA256SUMS
           ls -la
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
@@ -236,6 +238,7 @@ jobs:
             - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
             - **Linux ARM64 (aarch64)**: `FreeRAR-*-linux-aarch64.tar.gz` — same bundle built natively for ARM64.
             - **Linux installers**: `FreeRAR-*-linux-x86_64-installer.sh` / `FreeRAR-*-linux-aarch64-installer.sh` — self-extracting installers. Run `./FreeRAR-*-installer.sh` to install into `~/.local` (or `/usr/local` with `sudo`); supports `--user`, `--system`, `--prefix DIR`, `--uninstall`. The same `install.sh` is inside each tarball.
+            - **Android (Termux)**: `FreeRAR-*-termux-install.sh` — run inside [Termux](https://f-droid.org/packages/com.termux/): `curl -fsSL https://github.com/oakdz/FreeRAR/releases/download/v0.1.0/FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh` (builds `frar` against Termux's full libarchive — RAR/RAR5, 7z, ZIP, TAR, ISO, CAB... — and installs the `frar-pick` Android file-picker helper). Use `bash <(curl -fsSL ...)` or the raw tag URL `https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh` instead if you prefer.
             - **Windows x64**: `FreeRAR-*-x64.msi` (installer) and `FreeRAR-*-windows-x64-portable.zip` (no-install portable folder)
             - **Windows ARM64**: `FreeRAR-*-arm64.msi` (installer) and `FreeRAR-*-windows-arm64-portable.zip` (no-install portable folder)
             - `SHA256SUMS` — checksums for every attached file

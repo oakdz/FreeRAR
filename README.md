@@ -208,6 +208,38 @@ tar xzf FreeRAR-0.1.0-linux-x86_64.tar.gz && ./FreeRAR-0.1.0-linux-x86_64/instal
 ./FreeRAR-0.1.0-linux-x86_64-installer.sh --uninstall --user
 ```
 
+### Android (Termux)
+
+Android users can run the full `frar` CLI (RAR/RAR5, 7z, ZIP, TAR, ISO, CAB,
+LHA and libarchive's other readers) inside [Termux](https://f-droid.org/packages/com.termux/):
+
+```sh
+# In Termux (F-Droid build)
+pkg install -y curl
+curl -fsSL https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh -o ~/freerar-install.sh
+bash ~/freerar-install.sh
+termux-setup-storage            # once: allow access to ~/storage/downloads
+
+frar l ~/storage/downloads/file.rar
+frar x ~/storage/downloads/file.rar -C ~/storage/downloads/extracted/
+frar x -p ~/storage/downloads/secret.zip -C ~/storage/downloads/secret/
+```
+
+The Termux installer builds `frar` against Termux's `rust` + `libarchive`
+packages and adds:
+- `frar-pick` — opens Android's file picker (via **Termux:API** from F-Droid +
+  `termux-api`, installed automatically), extracts the chosen archive into
+  `~/storage/downloads/FreeRAR/<timestamp>/` and prompts for passwords
+  (exit code 5 detection).
+- a `~/.shortcuts/FreeRAR Extract` entry for **Termux:Widget** so extraction is
+  a one-tap home-screen shortcut.
+- man page and bash/zsh/fish completions under `$PREFIX`.
+
+The same installer is attached to every release as
+`FreeRAR-<ver>-termux-install.sh`. Source builds in Termux:
+`pkg install rust libarchive clang make` then
+`RUSTFLAGS="-L native=$PREFIX/lib" cargo build --release --bin frar`.
+
 The installer places `frar` and `freerar-gui` in `<prefix>/bin`,
 `libfreerar_ffi.so` in `<prefix>/lib` (the GUI finds it via RUNPATH
 `$ORIGIN:$ORIGIN/../lib`), a desktop entry pointing at the installed GUI

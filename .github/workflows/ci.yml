@@ -49,6 +49,8 @@ jobs:
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
       - name: Linux installer tests
         run: bash tests/installer_tests.sh
+      - name: Android helper tests (frar-pick, termux-install.sh)
+        run: bash tests/android_script_tests.sh
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
@@ -93,6 +95,8 @@ jobs:
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
       - name: Linux installer tests
         run: bash tests/installer_tests.sh
+      - name: Android helper tests (frar-pick, termux-install.sh)
+        run: bash tests/android_script_tests.sh
 
   freebsd:
     runs-on: ubuntu-latest
@@ -250,3 +254,16 @@ jobs:
         with:
           name: FreeRAR-windows-msi
           path: dist/*.msi
+
+  android-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (stable) with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - name: Check Rust core/CLI for Android
+        run: |
+          cargo check --release --target aarch64-linux-android -p freerar-cli
+          cargo check --release --target x86_64-linux-android -p freerar-cli
