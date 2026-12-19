@@ -142,6 +142,9 @@ $sortedDirs = @($allDirs | Where-Object { $_ -ne "" } | Sort-Object @{ Expressio
 $di = 0
 foreach ($d in $sortedDirs) { $dirId[$d] = "dir_$di"; $di++ }
 
+$iconPath = Join-Path $Root "packaging\freerar.ico"
+if (-not (Test-Path $iconPath)) { throw "Icon not found: $iconPath" }
+
 $wxsPath = Join-Path $PSScriptRoot "FreeRAR.generated.wxs"
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('<?xml version="1.0" encoding="UTF-8"?>')
@@ -149,6 +152,8 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("  <Package Name=`"FreeRAR`" Manufacturer=`"FreeRAR contributors`" Version=`"$Version`" UpgradeCode=`"$UpgradeCode`" Scope=`"perMachine`" Language=`"1033`">")
 [void]$sb.AppendLine('    <MajorUpgrade DowngradeErrorMessage="A newer version of FreeRAR is already installed. Uninstall it first." />')
 [void]$sb.AppendLine('    <MediaTemplate EmbedCab="yes" />')
+[void]$sb.AppendLine("    <Icon Id=`"FreeRAR.ico`" SourceFile=`"$(Escape-Xml $iconPath)`" />")
+[void]$sb.AppendLine('    <Property Id="ARPPRODUCTICON" Value="FreeRAR.ico" />')
 [void]$sb.AppendLine('    <StandardDirectory Id="ProgramFiles64Folder">')
 [void]$sb.AppendLine('      <Directory Id="INSTALLFOLDER" Name="FreeRAR" />')
 [void]$sb.AppendLine('    </StandardDirectory>')
@@ -205,7 +210,7 @@ $deskGuid = New-StableGuid "shortcuts:desktop"
 [void]$sb.AppendLine('  <Fragment>')
 [void]$sb.AppendLine('    <DirectoryRef Id="ApplicationProgramsFolder">')
 [void]$sb.AppendLine("      <Component Id=`"StartMenuShortcuts`" Guid=`"$startGuid`">")
-[void]$sb.AppendLine('        <Shortcut Id="AppMenuShortcut" Name="FreeRAR" Description="FreeRAR archive manager" Target="[INSTALLFOLDER]freerar-gui.exe" WorkingDirectory="INSTALLFOLDER" />')
+[void]$sb.AppendLine('        <Shortcut Id="AppMenuShortcut" Name="FreeRAR" Description="FreeRAR archive manager" Target="[INSTALLFOLDER]freerar-gui.exe" WorkingDirectory="INSTALLFOLDER" Icon="FreeRAR.ico" />')
 [void]$sb.AppendLine('        <Shortcut Id="FrarMenuShortcut" Name="FreeRAR Command Line (frar)" Description="Open a command prompt with frar on PATH" Target="[System64Folder]cmd.exe" Arguments="/K &quot;set PATH=[INSTALLFOLDER];%PATH% &amp;&amp; frar --help&quot;" WorkingDirectory="INSTALLFOLDER" />')
 [void]$sb.AppendLine('        <RemoveFolder Id="RemoveProgramsFolder" On="uninstall" />')
 [void]$sb.AppendLine('        <RegistryValue Root="HKCU" Key="Software\FreeRAR" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />')
@@ -216,7 +221,7 @@ $deskGuid = New-StableGuid "shortcuts:desktop"
 [void]$sb.AppendLine('  <Fragment>')
 [void]$sb.AppendLine('    <DirectoryRef Id="DesktopFolder">')
 [void]$sb.AppendLine("      <Component Id=`"DesktopShortcut`" Guid=`"$deskGuid`">")
-[void]$sb.AppendLine('        <Shortcut Id="DesktopShortcut" Name="FreeRAR" Description="FreeRAR archive manager" Target="[INSTALLFOLDER]freerar-gui.exe" WorkingDirectory="INSTALLFOLDER" />')
+[void]$sb.AppendLine('        <Shortcut Id="DesktopShortcut" Name="FreeRAR" Description="FreeRAR archive manager" Target="[INSTALLFOLDER]freerar-gui.exe" WorkingDirectory="INSTALLFOLDER" Icon="FreeRAR.ico" />')
 [void]$sb.AppendLine('        <RegistryValue Root="HKCU" Key="Software\FreeRAR" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />')
 [void]$sb.AppendLine('      </Component>')
 [void]$sb.AppendLine('    </DirectoryRef>')

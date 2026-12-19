@@ -1,3 +1,5 @@
+![FreeRAR logo](packaging/icons/freerar-128.png)
+
 # FreeRAR
 
 **A fast, secure, beautiful, free and open-source archive manager for Linux, BSD, Windows and macOS.**

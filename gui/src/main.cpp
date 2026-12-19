@@ -22,21 +22,71 @@ static QPixmap drawAppIcon(int size) {
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing, true);
-    QPainterPath bg;
-    bg.addRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22);
-    QLinearGradient g(0, 0, 0, size);
-    g.setColorAt(0.0, QColor(0x3b, 0x82, 0xf6));
-    g.setColorAt(1.0, QColor(0x1d, 0x4e, 0xd8));
-    p.fillPath(bg, g);
-    const qreal m = size * 0.22;
-    const QRectF body(m, size * 0.40, size - 2 * m, size * 0.36);
-    p.setPen(QPen(Qt::white, size * 0.055, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    p.setBrush(Qt::NoBrush);
-    p.drawRoundedRect(body, size * 0.03, size * 0.03);
-    p.drawLine(QPointF(m - size * 0.03, size * 0.40), QPointF(m + size * 0.07, size * 0.27));
-    p.drawLine(QPointF(m + size * 0.07, size * 0.27), QPointF(size - m - size * 0.07, size * 0.27));
-    p.drawLine(QPointF(size - m + size * 0.03, size * 0.40), QPointF(size - m - size * 0.07, size * 0.27));
-    p.drawLine(QPointF(size * 0.5, size * 0.40), QPointF(size * 0.5, size * 0.76));
+    const qreal k = size / 512.0;
+    auto S = [k](qreal v) { return v * k; };
+    auto fillRect = [&](qreal x, qreal y, qreal w, qreal h, qreal r, const QColor& c) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(c);
+        if (r > 0) {
+            p.drawRoundedRect(QRectF(S(x), S(y), S(w), S(h)), S(r), S(r));
+        } else {
+            p.drawRect(QRectF(S(x), S(y), S(w), S(h)));
+        }
+    };
+    auto line = [&](qreal x1, qreal y1, qreal x2, qreal y2, qreal width, const QColor& c) {
+        p.setPen(QPen(c, S(width), Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(S(x1), S(y1)), QPointF(S(x2), S(y2)));
+    };
+
+    // 7-Zip style black tile.
+    fillRect(8, 8, 496, 496, 36, QColor(0x0a, 0x0a, 0x0a));
+
+    // WinRAR style stack of three books: violet, blue, green.
+    struct Book {
+        qreal y;
+        QColor cover, highlight, shade;
+    };
+    const Book books[3] = {
+        {80, QColor(0x7b, 0x3f, 0xe4), QColor(0x9b, 0x6b, 0xf0), QColor(0x5c, 0x2b, 0xb8)},
+        {166, QColor(0x1f, 0x6f, 0xeb), QColor(0x5b, 0x97, 0xf5), QColor(0x11, 0x4e, 0xa8)},
+        {252, QColor(0x15, 0x80, 0x3d), QColor(0x3f, 0xa8, 0x66), QColor(0x0b, 0x5a, 0x29)},
+    };
+    for (const Book& b : books) {
+        fillRect(72, b.y, 368, 86, 12, QColor(0xf2, 0xe3, 0xc2)); // page block
+        fillRect(72, b.y, 280, 86, 12, b.cover);                   // cover
+        line(96, b.y + 22, 328, b.y + 22, 6, b.highlight);
+        line(96, b.y + 66, 328, b.y + 66, 7, b.shade);
+        line(368, b.y + 24, 424, b.y + 24, 4, QColor(0xcb, 0xb5, 0x8d));
+        line(368, b.y + 44, 424, b.y + 44, 4, QColor(0xcb, 0xb5, 0x8d));
+        line(368, b.y + 64, 412, b.y + 64, 4, QColor(0xcb, 0xb5, 0x8d));
+    }
+
+    // Leather belt with a gold buckle.
+    p.setPen(QPen(QColor(0x4a, 0x2a, 0x11), S(4)));
+    p.setBrush(QColor(0x7a, 0x4a, 0x21));
+    p.drawRoundedRect(QRectF(S(236), S(58), S(40), S(286)), S(6), S(6));
+    p.setPen(QPen(QColor(0x8a, 0x5a, 0x00), S(5)));
+    p.setBrush(QColor(0xe8, 0xb0, 0x19));
+    p.drawRoundedRect(QRectF(S(198), S(168), S(116), S(78)), S(12), S(12));
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0x4a, 0x2b, 0x12));
+    p.drawRoundedRect(QRectF(S(228), S(190), S(56), S(34)), S(5), S(5));
+
+    // Bold blocky FR letters (7-Zip style).
+    const QColor white(0xff, 0xff, 0xff);
+    fillRect(101, 352, 44, 110, 0, white);
+    fillRect(101, 352, 140, 38, 0, white);
+    fillRect(101, 398, 108, 34, 0, white);
+    fillRect(265, 352, 44, 110, 0, white);
+    fillRect(265, 352, 146, 34, 0, white);
+    fillRect(367, 352, 44, 78, 0, white);
+    fillRect(265, 394, 146, 34, 0, white);
+    QPolygonF leg;
+    leg << QPointF(S(329), S(428)) << QPointF(S(375), S(428))
+        << QPointF(S(411), S(462)) << QPointF(S(365), S(462));
+    p.setPen(Qt::NoPen);
+    p.setBrush(white);
+    p.drawPolygon(leg);
     p.end();
     return pm;
 }

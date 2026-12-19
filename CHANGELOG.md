@@ -5,6 +5,18 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (new logo)
+
+- New FreeRAR logo (`packaging/freerar.svg`): WinRAR-style stack of three
+  belt-bound books (violet, blue, green) on a 7-Zip-style black tile with bold
+  blocky white **FR** letters. Regenerated PNG sizes 16–512 in
+  `packaging/icons/freerar-*.png` plus a multi-resolution Windows
+  `packaging/freerar.ico` via `packaging/make-icons.sh` (rsvg-convert).
+- The GUI window/taskbar icon (`drawAppIcon()` in `gui/src/main.cpp`) draws the
+  same logo procedurally for 16–256 px; Windows MSI shortcuts and the
+  Add/Remove Programs entry now use `freerar.ico` (`ARPPRODUCTICON`); Linux
+  desktop entry/installer use the updated SVG.
+
 ### Added (Linux installer)
 
 - **Self-extracting Linux installers** published for x86_64 and aarch64:
