@@ -35,6 +35,10 @@ All notable changes to FreeRAR are documented here. The project uses
   `vnd.android.document/directory`; falls back to explicit Google/AOSP
   DocumentsUI, `resource/folder` file managers, the system Downloads screen,
   then a toast).
+- Stable sideload signing key committed at
+  `packaging/android/freerar.keystore` (alias/password `freerar`), used by
+  `build-apk.sh` by default so future APKs update over an installed copy
+  without uninstalling; override with `FREERAR_ANDROID_KEYSTORE`.
 - Host tests `tests/android_extract_test.sh` (24 checks) compile the JNI
   extraction core with `-DFREERAR_HOST_TEST` against system libarchive and
   cover zip/7z extraction, encrypted-zip password states, traversal/symlink

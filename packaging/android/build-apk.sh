@@ -174,14 +174,32 @@ PY
 
 "$ZIPALIGN" -p -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 
-KEYSTORE="$BUILD/debug.keystore"
-if [ ! -f "$KEYSTORE" ]; then
-    keytool -genkeypair -keystore "$KEYSTORE" -storepass android -alias androiddebugkey \
-        -keypass android -dname "CN=FreeRAR Debug,O=FreeRAR,C=US" \
-        -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+# Stable sideload signing key committed at packaging/android/freerar.keystore
+# (password "freerar", alias "freerar") so APK updates install over the old
+# version without uninstalling. Override with FREERAR_ANDROID_KEYSTORE.
+KEYSTORE=""
+KEYSTORE_PASS="freerar"
+KEY_ALIAS="freerar"
+if [ -n "${FREERAR_ANDROID_KEYSTORE:-}" ] && [ -f "$FREERAR_ANDROID_KEYSTORE" ]; then
+    KEYSTORE="$FREERAR_ANDROID_KEYSTORE"
+    KEYSTORE_PASS="${FREERAR_ANDROID_KEYSTORE_PASS:-$KEYSTORE_PASS}"
+    KEY_ALIAS="${FREERAR_ANDROID_KEY_ALIAS:-$KEY_ALIAS}"
+elif [ -f "$HERE/freerar.keystore" ]; then
+    KEYSTORE="$HERE/freerar.keystore"
+fi
+if [ -z "$KEYSTORE" ]; then
+    KEYSTORE="$BUILD/debug.keystore"
+    KEYSTORE_PASS="android"
+    KEY_ALIAS="androiddebugkey"
+    if [ ! -f "$KEYSTORE" ]; then
+        keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" \
+            -keypass "$KEYSTORE_PASS" -dname "CN=FreeRAR Debug,O=FreeRAR,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+    fi
 fi
 rm -f "$OUTPUT"
-"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
+    --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEYSTORE_PASS" \
     --min-sdk-version 29 --out "$OUTPUT" "$BUILD/aligned.apk"
 "$APKSIGNER" verify "$OUTPUT"
 

@@ -92,7 +92,9 @@ bash packaging/android/build-apk.sh --version 0.1.0 \
 ```
 
 `build-apk.sh` uses `aapt2`, `javac`, `d8`, `zipalign` and `apksigner`
-directly, generating a debug keystore in its build dir. Supported ABI:
+directly. It signs with the committed sideload key
+`packaging/android/freerar.keystore` (alias/password `freerar`, override with
+`FREERAR_ANDROID_KEYSTORE`), so newer APKs install as updates over older ones. Supported ABI:
 `arm64-v8a` (also `armeabi-v7a`/`x86_64` via `--abi`; the release ships
 arm64). CI's `android-apk` job installs the SDK/NDK, builds the APK and
 verifies it with `apksigner verify` + `aapt2 dump badging` (`native-code:
