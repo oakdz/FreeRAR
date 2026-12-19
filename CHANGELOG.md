@@ -5,6 +5,34 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (Android APK — "Open with" extractor)
+
+- **No-UI Android app** (`packaging/android/app/`, package
+  `org.freerar.android`, minSdk 29 / targetSdk 34, arm64-v8a): registers
+  `ACTION_VIEW` and `ACTION_SEND` filters for archive MIME types and extensions
+  (`.rar`, `.7z`, `.zip`, `.jar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`,
+  `.lz4`, `.iso`, `.cab`, `.lha`, ...). Tapping an archive in any file manager
+  → **Open with → FreeRAR** extracts it to `Download/FreeRAR/<archive-name>/`
+  via MediaStore, shows a toast, and prompts for a password (with retry on
+  wrong password) when the archive is encrypted. No launcher icon or main
+  window.
+- **Native extraction** (`jni/freerar_android.c`): libarchive via JNI with
+  path-traversal protection, symlink skipping, raw single-file stream naming
+  and `PASSWORD_REQUIRED`/`WRONG_PASSWORD` detection. Static Android libraries
+  built by `packaging/android/build-native.sh`: zlib 1.3.1, bzip2 1.0.8, xz
+  5.8.1 (liblzma), zstd 1.5.7, lz4 1.10.0 and libarchive 3.8.11 (RAR/RAR5, 7z
+  with LZMA, ZIP, TAR, gz/bz2/xz/zst/lz4, ISO, CAB, LHA, cpio, XAR, AR, RPM,
+  DEB).
+- **Gradle-free APK build** (`packaging/android/build-apk.sh`): uses only
+  `aapt2`, `javac`, `d8`, `zipalign`, `apksigner` + NDK r27c; produces
+  `FreeRAR-<ver>-android-arm64.apk` (~3.9 MB). CI `android-apk` job and
+  Release `release-android` job build and verify it (`apksigner verify`,
+  `aapt2 dump badging`); the release attaches the APK and `SHA256SUMS`.
+- Host tests `tests/android_extract_test.sh` (24 checks) compile the JNI
+  extraction core with `-DFREERAR_HOST_TEST` against system libarchive and
+  cover zip/7z extraction, encrypted-zip password states, traversal/symlink
+  rejection, raw `.gz` naming and invalid input.
+
 ### Added (Android / Termux support)
 
 - **Termux installer** `packaging/android/termux-install.sh` (also attached to

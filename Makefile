@@ -41,6 +41,7 @@ test-installer: gui
 
 test-android: cli
 	bash tests/android_script_tests.sh </dev/null
+	bash tests/android_extract_test.sh </dev/null
 
 install: all
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/lib \

@@ -211,8 +211,47 @@ jobs:
             dist/*.msi
             dist/*.zip
 
+  release-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK platform/build-tools + NDK r27c
+        run: |
+          set -euo pipefail
+          SDK="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK/build-tools" "$SDK/platforms"
+          curl -fsSL -o /tmp/buildtools.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          unzip -q /tmp/buildtools.zip -d /tmp/bt
+          mv /tmp/bt/android-14 "$SDK/build-tools/34.0.0"
+          curl -fsSL -o /tmp/platform34.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+          unzip -q /tmp/platform34.zip -d "$SDK/platforms"
+          curl -fsSL -o /tmp/ndk.zip https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q /tmp/ndk.zip -d "$RUNNER_TEMP"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/android-ndk-r27c" >> "$GITHUB_ENV"
+      - name: Build Android APK
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          bash packaging/android/build-apk.sh --version "$VERSION" \
+            --output "dist/FreeRAR-${VERSION}-android-arm64.apk"
+      - name: Verify APK
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "dist/FreeRAR-${VERSION}-android-arm64.apk"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "dist/FreeRAR-${VERSION}-android-arm64.apk" \
+            | grep -q "native-code: 'arm64-v8a'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeRAR-android-arm64
+          path: dist/*.apk
+
   publish-release:
-    needs: [release-linux, release-linux-arm64, release-windows, release-windows-arm64]
+    needs: [release-linux, release-linux-arm64, release-windows, release-windows-arm64, release-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -222,7 +261,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.tar.gz *.msi *.zip *-installer.sh *-termux-install.sh > SHA256SUMS
+          sha256sum *.tar.gz *.msi *.zip *.apk *-installer.sh *-termux-install.sh > SHA256SUMS
           ls -la
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
@@ -238,7 +277,8 @@ jobs:
             - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
             - **Linux ARM64 (aarch64)**: `FreeRAR-*-linux-aarch64.tar.gz` — same bundle built natively for ARM64.
             - **Linux installers**: `FreeRAR-*-linux-x86_64-installer.sh` / `FreeRAR-*-linux-aarch64-installer.sh` — self-extracting installers. Run `./FreeRAR-*-installer.sh` to install into `~/.local` (or `/usr/local` with `sudo`); supports `--user`, `--system`, `--prefix DIR`, `--uninstall`. The same `install.sh` is inside each tarball.
-            - **Android (Termux)**: `FreeRAR-*-termux-install.sh` — run inside [Termux](https://f-droid.org/packages/com.termux/): `curl -fsSL https://github.com/oakdz/FreeRAR/releases/download/v0.1.0/FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh` (builds `frar` against Termux's full libarchive — RAR/RAR5, 7z, ZIP, TAR, ISO, CAB... — and installs the `frar-pick` Android file-picker helper). Use `bash <(curl -fsSL ...)` or the raw tag URL `https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh` instead if you prefer.
+            - **Android APK (arm64, Android 10+)**: `FreeRAR-*-android-arm64.apk` — no-UI "Open with" extractor. Install it, then in any file manager tap an archive (`.rar`, `.7z`, `.zip`, `.tar`, `.gz`, `.xz`, `.bz2`, `.zst`, `.lz4`, `.iso`, `.cab`, `.lha`, ...) → **Open with → FreeRAR**. It extracts to `Download/FreeRAR/<archive-name>/` and shows a toast; password-protected archives show a password dialog. No launcher icon, no main window.
+            - **Android (Termux CLI)**: `FreeRAR-*-termux-install.sh` — run inside [Termux](https://f-droid.org/packages/com.termux/): `curl -fsSL https://github.com/oakdz/FreeRAR/releases/download/v0.1.0/FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh` (builds `frar` against Termux's full libarchive and installs the `frar-pick` Android file-picker helper). Use the raw tag URL `https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh` if you prefer `bash <(curl -fsSL ...)`.
             - **Windows x64**: `FreeRAR-*-x64.msi` (installer) and `FreeRAR-*-windows-x64-portable.zip` (no-install portable folder)
             - **Windows ARM64**: `FreeRAR-*-arm64.msi` (installer) and `FreeRAR-*-windows-arm64-portable.zip` (no-install portable folder)
             - `SHA256SUMS` — checksums for every attached file

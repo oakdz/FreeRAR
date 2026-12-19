@@ -65,7 +65,45 @@ The `Makefile` `install` target works on any architecture; `freerar-gui` has
 RUNPATH `$ORIGIN:$ORIGIN/../lib` so `$(PREFIX)/bin/freerar-gui` finds
 `$(PREFIX)/lib/libfreerar_ffi.so`.
 
-### Android (Termux)
+### Android APK (no-UI "Open with" extractor)
+
+`packaging/android/app/` is a tiny framework-only Android app (no AndroidX,
+no Gradle): `MainActivity.java` receives `ACTION_VIEW`/`ACTION_SEND` intents
+for archive MIME types and extensions, copies the content URI to cache,
+extracts through `jni/freerar_android.c` (libarchive via JNI), publishes the
+files to `Download/FreeRAR/<archive-name>/` with MediaStore (API 29+), shows a
+toast, and prompts for a password when `PASSWORD_REQUIRED`/`WRONG_PASSWORD` is
+returned. There is no launcher intent filter or layout.
+
+Build requirements: JDK 17 (`javac`/`keytool`/`java`), Android SDK
+build-tools 34 + platform android-34, Android NDK r27c, CMake, python3.
+
+```sh
+export ANDROID_HOME=/path/to/android-sdk
+export ANDROID_NDK_ROOT=/path/to/android-ndk-r27c
+
+# 1. static codecs + libarchive for Android (zlib, bzip2, xz/lzma, zstd, lz4)
+bash packaging/android/build-native.sh /tmp/freerar-android-native/arm64-v8a arm64-v8a
+
+# 2. JNI library + Java + resources + signed APK (no Gradle needed)
+bash packaging/android/build-apk.sh --version 0.1.0 \
+  --native-prefix /tmp/freerar-android-native/arm64-v8a \
+  --output dist/FreeRAR-0.1.0-android-arm64.apk
+```
+
+`build-apk.sh` uses `aapt2`, `javac`, `d8`, `zipalign` and `apksigner`
+directly, generating a debug keystore in its build dir. Supported ABI:
+`arm64-v8a` (also `armeabi-v7a`/`x86_64` via `--abi`; the release ships
+arm64). CI's `android-apk` job installs the SDK/NDK, builds the APK and
+verifies it with `apksigner verify` + `aapt2 dump badging` (`native-code:
+'arm64-v8a'`).
+
+The JNI extraction core is also compiled for the host by
+`tests/android_extract_test.sh` (`-DFREERAR_HOST_TEST`, 24 checks: zip/7z,
+encrypted zip password states, traversal/symlink rejection, raw `.gz` naming,
+invalid input).
+
+### Android (Termux CLI)
 
 Termux provides `rust`, `libarchive` (full codec set: zlib, bzip2, xz, zstd,
 lz4, OpenSSL — so RAR/RAR5, 7z, ZIP, TAR etc. all work) and `clang`. The

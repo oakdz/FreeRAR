@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.freerar.android">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <application
+        android:label="FreeRAR"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:extractNativeLibs="true">
+        <activity
+            android:name=".MainActivity"
+            android:label="FreeRAR"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:host="*" />
+                <data android:scheme="file" android:host="*" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-rar" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/java-archive" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/zstd" />
+                <data android:mimeType="application/x-zstd" />
+                <data android:mimeType="application/x-lz4" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="application/x-cd-image" />
+                <data android:mimeType="application/x-cab" />
+                <data android:mimeType="application/vnd.ms-cab-compressed" />
+                <data android:mimeType="application/x-lzh-compressed" />
+                <data android:mimeType="application/x-lha" />
+                <data android:mimeType="application/x-cpio" />
+                <data android:mimeType="application/x-xar" />
+                <data android:mimeType="application/x-rpm" />
+                <data android:mimeType="application/vnd.debian.binary-package" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:host="*" />
+                <data android:scheme="file" android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.rar" />
+                <data android:pathPattern=".*\\.zip" />
+                <data android:pathPattern=".*\\.7z" />
+                <data android:pathPattern=".*\\.jar" />
+                <data android:pathPattern=".*\\.tar" />
+                <data android:pathPattern=".*\\.gz" />
+                <data android:pathPattern=".*\\.tgz" />
+                <data android:pathPattern=".*\\.bz2" />
+                <data android:pathPattern=".*\\.tbz2" />
+                <data android:pathPattern=".*\\.xz" />
+                <data android:pathPattern=".*\\.txz" />
+                <data android:pathPattern=".*\\.zst" />
+                <data android:pathPattern=".*\\.tzst" />
+                <data android:pathPattern=".*\\.lz4" />
+                <data android:pathPattern=".*\\.iso" />
+                <data android:pathPattern=".*\\.cab" />
+                <data android:pathPattern=".*\\.lha" />
+                <data android:pathPattern=".*\\.lzh" />
+                <data android:pathPattern=".*\\.cpio" />
+                <data android:pathPattern=".*\\.xar" />
+                <data android:pathPattern=".*\\.ar" />
+                <data android:pathPattern=".*\\.rpm" />
+                <data android:pathPattern=".*\\.deb" />
+                <data android:pathPattern=".*\\.warc" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-rar" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/java-archive" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/zstd" />
+                <data android:mimeType="application/x-zstd" />
+                <data android:mimeType="application/x-lz4" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="application/x-cd-image" />
+                <data android:mimeType="application/x-cab" />
+                <data android:mimeType="application/vnd.ms-cab-compressed" />
+                <data android:mimeType="application/x-lzh-compressed" />
+                <data android:mimeType="application/x-lha" />
+                <data android:mimeType="application/x-cpio" />
+                <data android:mimeType="application/x-xar" />
+                <data android:mimeType="application/x-rpm" />
+                <data android:mimeType="application/vnd.debian.binary-package" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

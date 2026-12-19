@@ -26,7 +26,7 @@ Files that should exist before the first push:
 | `docs/SECURITY.md` | Security model and reporting |
 | `.github/ISSUE_TEMPLATE/` | Bug / feature forms, links to docs & advisories |
 | `.github/PULL_REQUEST_TEMPLATE.md` | PR checklist |
-| `.github/workflows/ci.yml` | CI: Linux x64/ARM64, FreeBSD, Windows x64/ARM64 MSYS2, Windows MSI, Android target check |
+| `.github/workflows/ci.yml` | CI: Linux x64/ARM64, FreeBSD, Windows x64/ARM64 MSYS2, Windows MSI, Android target check + APK build |
 | `.github/workflows/release.yml` | Tag-driven release: Linux x64/ARM64 tarballs + Windows x64/ARM64 MSI/portable zip + checksums → GitHub Release |
 | `.gitignore` | Excludes `target/`, `gui/build/`, `legacy-cpp/build/`, editors |
 
@@ -124,6 +124,7 @@ attached:
 | `FreeRAR-0.1.0-linux-aarch64-installer.sh` | Self-extracting Linux ARM64 installer |
 | `FreeRAR-0.1.0-x64.msi` | Windows x64 installer (Start Menu + Desktop shortcuts) |
 | `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows x64 portable folder (no install) |
+| `FreeRAR-0.1.0-android-arm64.apk` | Android 10+ no-UI "Open with" archive extractor (arm64; RAR/RAR5, 7z, ZIP, ...; password dialog) |
 | `FreeRAR-0.1.0-termux-install.sh` | Android/Termux installer script for `frar` + `frar-pick` |
 | `FreeRAR-0.1.0-arm64.msi` | Windows ARM64 installer (built on `windows-11-arm`, MSYS2 CLANGARM64) |
 | `FreeRAR-0.1.0-windows-arm64-portable.zip` | Windows ARM64 portable folder (no install) |

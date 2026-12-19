@@ -208,10 +208,28 @@ tar xzf FreeRAR-0.1.0-linux-x86_64.tar.gz && ./FreeRAR-0.1.0-linux-x86_64/instal
 ./FreeRAR-0.1.0-linux-x86_64-installer.sh --uninstall --user
 ```
 
-### Android (Termux)
+### Android
 
-Android users can run the full `frar` CLI (RAR/RAR5, 7z, ZIP, TAR, ISO, CAB,
-LHA and libarchive's other readers) inside [Termux](https://f-droid.org/packages/com.termux/):
+**APK — no-UI "Open with" extractor (Android 10+, arm64)** — attached to every
+release as `FreeRAR-<ver>-android-arm64.apk`:
+
+1. Install the APK.
+2. In Files/Downloads or any file manager, tap an archive (`.rar`, `.7z`,
+   `.zip`, `.tar`, `.gz`, `.bz2`, `.xz`, `.zst`, `.lz4`, `.iso`, `.cab`,
+   `.lha`, ...) → **Open with → FreeRAR** (or Share → FreeRAR).
+3. FreeRAR extracts it into `Download/FreeRAR/<archive-name>/` and shows a
+   toast. Encrypted archives pop a password dialog; a wrong password asks
+   again. The app has no launcher icon and no main window — it only handles
+   archive files.
+
+RAR/RAR5, 7z, ZIP, TAR, gz/bz2/xz/zst/lz4, ISO, CAB, LHA, cpio, XAR, AR and
+RPM/DEB are handled by libarchive (built statically with zlib, bzip2,
+xz/liblzma, zstd and lz4 for Android), with path-traversal protection and
+symlink entries skipped. Android 10+ writes through MediaStore, so no storage
+permissions are needed.
+
+**Termux CLI** — the full `frar` command line inside
+[Termux](https://f-droid.org/packages/com.termux/):
 
 ```sh
 # In Termux (F-Droid build)
