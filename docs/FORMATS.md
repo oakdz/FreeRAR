@@ -29,6 +29,7 @@ and `bsdtar`.
 | `ar` | `.ar` | Unix ar (SysV/GNU variant) | none | ignored | no |
 | `iso` | `.iso` | ISO 9660 (+ Rock Ridge where libarchive writes it) | none | ignored | no |
 | `xar` | `.xar` | XAR | zlib | ignored | no |
+| `fr` | `.fr` | FreeRAR native | FR-LZ (levels 1–4) / FR-X (levels 5–9); `0` = store | 0–9 | no |
 
 **Inference**: format is inferred from the destination extension when `-f` is
 omitted (compound extensions checked first). Unknown extensions fall back to 7z
@@ -44,7 +45,41 @@ name). `list`/`info` show the derived name with size 0 (unknown until read).
 and `META-INF/` are prepended automatically unless the inputs already include a
 `META-INF/MANIFEST.MF` (case-insensitive).
 
-**Compression level** (0–9, default 5): `0` = store (7z/zip) or filter level 0;
+### Native `.fr` format (FreeRAR LZ / FR-X)
+
+`.fr` is FreeRAR's own archive format implemented in
+`crates/freerar-core/src/fr_native.rs` (no libarchive, no external codec):
+
+- **Container**: 32-byte header (`FREERAR\x01`, flags, TOC offset, entry count)
+  followed by per-entry data blocks and a TOC (`FRTOC\0\0\0`) with name, type
+  (file/dir/symlink), permission bits, mtime, size, stored size, data offset,
+  CRC32 and symlink target. UTF-8 names, directories and symlinks supported;
+  add/delete/convert work via the normal rewrite-based path. No encryption.
+- **Blocks**: 256 KiB for FR-LZ; 4 MiB (levels 5–6), 8 MiB (7–8) or 16 MiB
+  (level 9) for FR-X — the block size is also the match window/dictionary.
+  Blocks that do not shrink are stored raw with a 9-byte header, so
+  incompressible data grows by at most 9 bytes per block.
+- **FR-LZ (levels 1–4)**: LZ77 (32 KiB window, hash chains, 3–258 byte
+  matches) + per-block canonical Huffman codes for literals/length buckets
+  (286 symbols) and distance buckets (30 symbols) with extra bits, plus a
+  stored fallback. Fast (hundreds of MB/s).
+- **FR-X (levels 5–9)**: LZ77 with a 4/8/16 MiB window, 4-byte hash chains
+  (depth 32–320 depending on level), lazy matching, 4 recent-distance (rep)
+  matches and up to 4099-byte matches, entropy-coded with an adaptive binary
+  range coder: 5-state/position `is_match`, `is_rep` + rep index, 12-bit
+  adaptive length trees, adaptive distance-slot tree + direct high bits +
+  adaptive low-bit ("align") trees, and literal trees with previous-byte
+  nibble + position context and matched-literal (match-byte) context.
+  Levels 5→9 trade speed for ratio (deeper chains, larger window).
+
+**How compressed can it get?** There is no fixed ratio — compression is
+bounded by the data's redundancy. On highly redundant data FR-X reaches very
+high ratios (e.g. a 30 MB repetitive log compresses to ~1.4 MB, ≈21:1, so
+~1 GB of similar data lands around 50 MB). Typical English/structured text
+compresses ~4–6×, and already-compressed or encrypted data stays near 1×
+(stored). For comparison, 7-Zip/LZMA on the same log sample is ~24:1.
+
+**Compression level** (0–9, default 5): `0` = store (7z/zip/fr) or filter level 0;
 1 = Fastest; 2–3 Fast; 4–5 Normal; 6–7 Better; 8–9 Maximum. Passed to
 libarchive as format/filter options (`7zip:compression(-level)`,
 `zip:compression(-level)`, `compression-level` on the filter). For ZIP/JAR
@@ -77,7 +112,7 @@ unknown extension). Formats readable include:
 
 - **Multi-file**: zip, jar/war/ear/apk/ipa/epub/odt/ods/odp/docx/xlsx/pptx (all
   ZIP-based), 7z, rar, rar5, tar (ustar/gnu/pax/v7), cpio, ar (incl. deb), iso
-  9660, cab, lha/lzh, xar, rpm, warc, mtree, xar.
+  9660, cab, lha/lzh, xar, rpm, warc, mtree, and FreeRAR's native `.fr`.
 - **Compressed single-file / filters**: gzip, bzip2, xz, lzma, lzip, lz4,
   zstd, compress (.Z), uuencode/b64 (libarchive-supported).
 - An empty or non-archive file is rejected with exit code 3 (`Unsupported`),
@@ -112,6 +147,7 @@ ZIP archives are always listed with the native engine so encrypted headers work.
 | Timestamps | 1-second resolution; creation/access times not preserved. |
 | ISO | Symlink metadata may not round-trip; directory entries can inherit read-only modes (use `chmod -R u+w` before deleting if needed). |
 | AR/ISO/XAR | No compression/encryption options; ar directories are unsupported by the format. |
+| `.fr` | No encryption; FR-X is slower than FR-LZ at levels 7–9; archive is not readable by other tools (native FreeRAR format). |
 | Decompression bombs | Not capped unless safe limits are set (`--max-*` / Settings). |
 
 ---

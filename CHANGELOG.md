@@ -5,6 +5,36 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (native `.fr` format + FR-X high-compression algorithm)
+
+- **New native FreeRAR archive format `.fr`** (`FormatId::Fr`, id `fr`,
+  description `FreeRAR archive (.fr)`), implemented in
+  `crates/freerar-core/src/fr_native.rs` with no libarchive or external codec:
+  full create/list/extract/test/preview/convert/add/delete support, CLI
+  (`frar c x.fr ...`, `-f fr`), GUI Create Archive format list, file-browser
+  filters, `frar formats` and docs. Container: 32-byte header (`FREERAR\x01`),
+  block streams, TOC (`FRTOC`) with names, types, modes, mtimes, offsets and
+  CRC32; directories, symlinks and Unicode names; no encryption.
+- **FR-LZ** (levels 1–4, fast): LZ77 (32 KiB window, hash chains) + per-block
+  canonical Huffman literal/length (286 symbols) and distance (30 symbols)
+  codes with extra bits; stored fallback.
+- **FR-X** (levels 5–9, very high compression): 4/8/16 MiB window (by level),
+  4-byte hash chains (depth 32–320), lazy matching, rep distances, matches up
+  to 4099 bytes, adaptive binary range coder with 5-state/position contexts,
+  rep-index coding, 12-bit adaptive length trees, distance slot + direct high
+  bits + adaptive low-bit align trees, previous-byte nibble/position literal
+  contexts and matched-literal (match-byte) modeling. Incompressible blocks
+  fall back to raw (max 9 bytes overhead per block).
+- Benchmark (release build, 30 MB fixtures): repetitive log `-9` 29.6 MB →
+  1.42 MB (≈20.9:1, 3.4 s) vs gzip 3.06 MB and 7z 1.25 MB; wordy text `-9`
+  31.0 MB → 6.43 MB (4.8:1, 6.3 s); `-3` fast FR-LZ 3.3 MB / 0.23 s on the
+  log. Highly redundant data can hit 1 GB → ~50 MB or less; encrypted/random
+  data stays ~1:1 (stored).
+- Tests: Rust unit tests for block round-trips, ratio/overhead, long-range
+  window, corrupt blocks/headers and container round-trip; the extended CLI
+  suite now round-trips `.fr` (symlink, Unicode, content, magic, level 9 vs 0,
+  no-password error) — 195 assertions total.
+
 ### Added (Android APK — "Open with" extractor)
 
 - **No-UI Android app** (`packaging/android/app/`, package

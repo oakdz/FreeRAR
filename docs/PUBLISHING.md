@@ -9,7 +9,7 @@ upload, the repository settings to fill in, and cutting the first release.
 
 ```sh
 cd /home/bopery7/HELP/freerar
-make test          # cargo unit tests + 91 legacy CLI asserts + 185 extended CLI asserts
+make test          # cargo unit tests + 91 legacy CLI asserts + 195 extended CLI asserts
 make test-gui      # offscreen QML smoke (optional; needs Qt 6.8+)
 ls -la LICENSE CODE_OF_CONDUCT.md README.md docs/
 ```

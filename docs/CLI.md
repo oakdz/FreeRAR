@@ -50,8 +50,8 @@ frar c [options] <archive> <input>...
 
 | Option | Meaning |
 |---|---|
-| `-f, --format FMT` | `7z` (default), `zip`, `jar`, `tar`, `tar.gz`, `tar.xz`, `tar.bz2`, `tar.zst`, `tar.lz4`, `gz`, `bz2`, `xz`, `zst`, `lz4`, `cpio`, `ar`, `iso`, `xar`. If omitted, inferred from the archive extension; unknown extensions fall back to 7z with a warning. |
-| `-l N, --level N` or `-0..-9` | Compression level 0–9 (default 5). `0` stores when the format supports it. |
+| `-f, --format FMT` | `7z` (default), `zip`, `jar`, `tar`, `tar.gz`, `tar.xz`, `tar.bz2`, `tar.zst`, `tar.lz4`, `gz`, `bz2`, `xz`, `zst`, `lz4`, `cpio`, `ar`, `iso`, `xar`, `fr` (native FreeRAR archive). If omitted, inferred from the archive extension; unknown extensions fall back to 7z with a warning. |
+| `-l N, --level N` or `-0..-9` | Compression level 0–9 (default 5). `0` stores when the format supports it. For `.fr`: 0 = store, 1–4 = fast FR-LZ, 5–9 = high-compression FR-X (longer/deeper match search, 4–16 MiB window). |
 | `--exclude PAT` | Skip paths matching glob `PAT` (repeatable). Matches stored path and base name; excludes whole folders when matched. |
 | `-L, --dereference` | Follow symlinks and store referenced files. |
 | `-p` | Prompt for a password (no echo, TTY only). |

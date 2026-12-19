@@ -857,6 +857,11 @@ pub fn create(
             FormatId::Xar => {
                 archive_write_set_format_xar(a.0);
             }
+            FormatId::Fr => {
+                // .fr archives are created by the native engine in ops::create;
+                // this keeps the match exhaustive.
+                archive_write_set_format_pax_restricted(a.0);
+            }
         }
     }
 

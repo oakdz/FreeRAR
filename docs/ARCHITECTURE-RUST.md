@@ -22,7 +22,7 @@ and remains as a behavioural reference and test oracle.
 - ZIP crypto is verified both ways against `tests/zip_crypto_ref.py`
   (independent Python AES-256 AE-2 / ZipCrypto reference) and Python `zipfile`.
 - Tests: Rust unit tests + 91-assertion legacy CLI suite (reused as oracle) +
-  185-assertion extended CLI suite + offscreen QML smoke/screenshot harness.
+  195-assertion extended CLI suite + offscreen QML smoke/screenshot harness.
 
 ---
 
@@ -73,6 +73,7 @@ FreeRAR/
 │   │       ├── engines/
 │   │       │   ├── mod.rs         # Backend trait, BackendRegistry
 │   │       │   ├── libarchive.rs  # FFI wrapper: broad read + tar/7z/cpio/iso/ar write
+│   │       │   ├── fr_native.rs   # native .fr archive: FR-LZ / FR-X range-coded LZ compression
 │   │       │   ├── xar_native.rs  # native XAR reader/writer (independent of libarchive version)
 │   │       │   ├── zip_native.rs  # ZIP/ZIP64/JAR + AES-256/192/128 + ZipCrypto
 │   │       │   └── sniff.rs       # magic detection, confidence
@@ -183,7 +184,7 @@ behaviour except through explicit `Config` passed in.
 
 ## 4. Archive backend abstraction
 
-Two concepts are kept separate: **format** (container: zip, 7z, tar, cpio, iso, xar,
+Two concepts are kept separate: **format** (container: zip, 7z, tar, cpio, iso, xar, fr,
 ar, raw+filter) and **codec** (deflate, lzma2, zstd, bzip2, lz4, stored).
 
 ### 4.1 Capabilities
@@ -271,6 +272,7 @@ pub trait ArchiveWriter: Send {
 | Backend | Responsibilities in v1 | Why |
 |---|---|---|
 | `LibarchiveBackend` | Read/extract/list/test for every container libarchive supports (7z, zip, rar/rar5, tar + gz/bz2/xz/zst/lz4, cpio, ar, iso, cab, lha, xar, rpm, raw single-file filters). Create: 7z, tar*, cpio, ar, iso, raw+filter, unencrypted ZIP/JAR. | Broadest format coverage with one audited C library; avoids inventing format code. |
+| `FrNative` (`fr_native.rs`) | Native FreeRAR `.fr` container + compressor: 32-byte header, per-entry 256 KiB–16 MiB blocks, TOC with names/types/modes/mtimes/offsets/CRC32, and two methods: FR-LZ (LZ77 + per-block canonical Huffman, levels 1–4) and FR-X (range-coded adaptive LZ77 with 4–16 MiB window, rep distances, matched-literal contexts and 12-bit length tree, levels 5–9). Used by list/extract/test/preview/create. | First-class native format with no libarchive dependency; FR-X targets high compression on redundant data (logs, text, repeated chunks) while storing incompressible blocks raw. |
 | `XarNative` (`xar_native.rs`) | Native XAR read/list/extract/test/preview/create (zlib TOC + heap, SHA-1 checksums, directories, symlinks, unicode names via base64). Used instead of libarchive because libarchive 3.7.x (Ubuntu 24.04 / Debian) misreads multi-file XAR entry sizes on extraction. | Small, fully specified container; removes the libarchive/libxml2 version dependency and keeps XAR working identically on every platform. |
 | `ZipNativeBackend` | ZIP/ZIP64/JAR read+create incl. AES-128/192/256 (AE-1/AE-2), ZipCrypto, symlinks, Unix perms; store + deflate. | libarchive cannot decrypt or encrypt; this is a small, well-specified format we can own in safe Rust + RustCrypto. Port of the already cross-validated C++ engine (`tests/zip_crypto_ref.py` stays as independent oracle). |
 | `ExternalToolBackend` (optional, off by default) | Delegates decryption of encrypted 7z/RAR to `7z`/`unrar` if present on PATH, with explicit user setting "Backends → external tools". | Honest fallback for formats we cannot decrypt in-process; never required. |
@@ -576,7 +578,7 @@ cross-implementation validation.
 |---|---|---|
 | P0 | Rust toolchain + workspace skeleton (`core` types, error, formats, sniff, path/limits/links) with unit tests | `cargo test` green; path sanitizer equivalence table vs C++ tests |
 | P1 | `LibarchiveBackend` read/list/extract/test + `ZipNativeBackend` read (AES/ZipCrypto) | Adversarial + encrypted fixtures pass; independent Python oracle validates |
-| P2 | `WriteBackend` (7z, tar*, zip/java, cpio, ar, iso, xar, raw+filter, encrypted ZIP/JAR) + `freerar-cli` parity | CLI contract tests (exit codes, `--json`, passwords, limits, convert) green |
+| P2 | `WriteBackend` (7z, tar*, zip/java, cpio, ar, iso, xar, fr, raw+filter, encrypted ZIP/JAR) + `freerar-cli` parity | CLI contract tests (exit codes, `--json`, passwords, limits, convert) green |
 | P3 | `freerar-ffi` C ABI + Qt/QML shell: archive view, breadcrumbs, search, preview panel, extract/create/settings/password dialogs, task manager, theme | Offscreen GUI smoke tests + screenshots on Linux; Windows/macOS CI builds |
 | P4 | Hardening: fuzzing, benchmarks, batch, hashing, recent files, operation history, CLI completion/man pages, packaging | Security review checklist; releases for Linux/Windows/FreeBSD |
 

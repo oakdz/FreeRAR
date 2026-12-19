@@ -128,7 +128,7 @@ destination Browse…, Extract As….
    A known archive extension is rewritten when the format changes; a missing
    extension is appended.
 2. **Format** — 7z (default), ZIP, JAR, TAR, tar.gz, tar.xz, tar.bz2, tar.zst,
-   tar.lz4, gz, bz2, xz, zst, lz4, cpio, ar, iso, xar. Single-file formats
+   tar.lz4, gz, bz2, xz, zst, lz4, cpio, ar, iso, xar, and the native FreeRAR .fr format (levels 1–4 fast FR-LZ, 5–9 high-compression FR-X). Single-file formats
    (`gz`, `bz2`, `xz`, `zst`, `lz4`) require exactly one file (shown as a hint).
 3. **Compression** slider 0–9: Store only / Fastest / Fast / Normal / Better /
    Maximum.

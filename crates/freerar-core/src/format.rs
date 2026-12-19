@@ -30,6 +30,7 @@ pub enum FormatId {
     Ar,
     Iso,
     Xar,
+    Fr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,7 +84,7 @@ pub struct FormatDescriptor {
 }
 
 impl FormatId {
-    pub const ALL: [FormatId; 18] = [
+    pub const ALL: [FormatId; 19] = [
         FormatId::SevenZip,
         FormatId::Zip,
         FormatId::Jar,
@@ -102,6 +103,7 @@ impl FormatId {
         FormatId::Ar,
         FormatId::Iso,
         FormatId::Xar,
+        FormatId::Fr,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -124,6 +126,7 @@ impl FormatId {
             FormatId::Ar => "ar",
             FormatId::Iso => "iso",
             FormatId::Xar => "xar",
+            FormatId::Fr => "fr",
         }
     }
 
@@ -147,6 +150,7 @@ impl FormatId {
             FormatId::Ar => ".ar",
             FormatId::Iso => ".iso",
             FormatId::Xar => ".xar",
+            FormatId::Fr => ".fr",
         }
     }
 
@@ -170,6 +174,7 @@ impl FormatId {
             FormatId::Ar => "Unix ar archive (.ar)",
             FormatId::Iso => "ISO 9660 disc image (.iso)",
             FormatId::Xar => "XAR archive (.xar)",
+            FormatId::Fr => "FreeRAR archive (.fr)",
         }
     }
 
@@ -221,6 +226,7 @@ impl FormatId {
             "ar" => FormatId::Ar,
             "iso" | "iso9660" => FormatId::Iso,
             "xar" => FormatId::Xar,
+            "fr" | "freerar" => FormatId::Fr,
             _ => return None,
         })
     }
@@ -243,7 +249,7 @@ impl FormatId {
         if s.ends_with(".tar.lz4") {
             return Some(FormatId::TarLz4);
         }
-        const TABLE: [(&str, FormatId); 18] = [
+        const TABLE: [(&str, FormatId); 19] = [
             (".tar", FormatId::Tar),
             (".7z", FormatId::SevenZip),
             (".jar", FormatId::Jar),
@@ -252,6 +258,7 @@ impl FormatId {
             (".ar", FormatId::Ar),
             (".iso", FormatId::Iso),
             (".xar", FormatId::Xar),
+            (".fr", FormatId::Fr),
             (".gzip", FormatId::Gz),
             (".gz", FormatId::Gz),
             (".bzip2", FormatId::Bz2),

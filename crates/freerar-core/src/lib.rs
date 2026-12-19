@@ -7,6 +7,7 @@
 pub mod entry;
 pub mod error;
 pub mod format;
+pub mod fr_native;
 pub mod libarchive;
 pub mod ops;
 pub mod options;

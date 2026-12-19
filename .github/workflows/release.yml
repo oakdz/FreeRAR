@@ -289,7 +289,7 @@ jobs:
             ```
 
             ### Highlights
-            - Create/extract/list/test/convert 18 formats (7z, zip, jar, tar.*, gz/bz2/xz/zst/lz4, cpio, ar, iso, xar); read RAR/RAR5, CAB, LHA, RPM, DEB and all ZIP-based formats
+            - Create/extract/list/test/convert 19 formats (7z, zip, jar, tar.*, gz/bz2/xz/zst/lz4, cpio, ar, iso, xar, and FreeRAR's native .fr with FR-LZ / high-compression FR-X); read RAR/RAR5, CAB, LHA, RPM, DEB and all ZIP-based formats
             - AES-256 / AES-128/192 / ZipCrypto encrypted ZIP/JAR (create + decrypt)
             - `frar add` / `frar delete` (rewrite-based editing), `frar verify` for `.sha256` sidecars, `frar formats --json`
             - Classic WinRAR / 7-Zip / Ark style GUI: sortable table, breadcrumbs, search, in-app preview, built-in file manager window, Extract Here / Extract to folder, context menu, SHA-256 checksum

@@ -335,7 +335,7 @@ cmake --build gui/build
 ```sh
 cargo test --release                                   # unit tests (core + FFI)
 FREERAR=$PWD/target/release/frar bash tests/run_tests.sh     # 91 assertions (legacy suite)
-FRAR=$PWD/target/release/frar bash tests/cli_tests.sh        # 185 assertions (extended suite)
+FRAR=$PWD/target/release/frar bash tests/cli_tests.sh        # 195 assertions (extended suite)
 ```
 
 The extended suite covers all 18 creation formats round-trips, JAR manifest,

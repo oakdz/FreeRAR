@@ -37,9 +37,11 @@ gates.
   native ZIP engine (ZIP64, deflate/store, symlinks, Unix modes). Crypto is
   cross-validated against an independent Python reference implementation
   (`tests/zip_crypto_ref.py`) and Python's `zipfile`.
-- **Wide format support.** Create 18 formats: `7z`, `zip`, `jar`, `tar`,
+- **Wide format support.** Create 19 formats: `7z`, `zip`, `jar`, `tar`,
   `tar.gz`, `tar.xz`, `tar.bz2`, `tar.zst`, `tar.lz4`, `gz`, `bz2`, `xz`, `zst`,
-  `lz4`, `cpio`, `ar`, `iso`, `xar`. Read all libarchive formats: rar/rar5,
+  `lz4`, `cpio`, `ar`, `iso`, `xar`, and the native **FreeRAR `.fr`** format
+  (FR-LZ / FR-X range-coded compression — see
+  [docs/FORMATS.md](docs/FORMATS.md)). Read all libarchive formats: rar/rar5,
   cab, lha/lzh, rpm, deb (ar), cpio, iso, xar, warc, mtree, lzma, lzip, compress,
   and every ZIP-based format (jar/war/apk/docx/xlsx/pptx/odt/epub/...).
 - **JAR ready.** `.jar` creation automatically adds `META-INF/MANIFEST.MF`
@@ -69,7 +71,7 @@ gates.
   to "<folder>\"**, sortable columns, archive info, SHA-256 checksum, and
   `frar verify` for `.sha256` checksum sidecars.
 - **Tested.** Rust unit tests, the 91-assertion legacy CLI suite, a
-  185-assertion extended CLI suite (18 formats, encryption, independent crypto
+  195-assertion extended CLI suite (19 formats, encryption, independent crypto
   oracle, add/delete, conversion, limits, checksum verify, JSON, exit codes,
   traversal attacks), and an offscreen QML smoke/screenshot harness (22 checks).
 
@@ -143,7 +145,7 @@ Classic archive-manager layout with a modern finish:
   multi-select — themed like the rest of the app.
 - **Extract…** dialog: destination, overwrite policy, selected-only option,
   preserve permissions/times, no-symlinks toggle, password field when needed.
-- **Create Archive** dialog: all 18 formats, compression slider, excludes,
+- **Create Archive** dialog: all 19 formats, compression slider, excludes,
   symlink dereferencing, item list, password + confirmation + strength with
   AES-256 or ZipCrypto for ZIP/JAR.
 - **Settings** (persisted): theme (System/Light/Dark), compact rows,
@@ -177,7 +179,7 @@ cargo build --release
 make gui            # or: cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release && cmake --build gui/build
 
 # Tests
-make test           # cargo test + legacy 91-assertion suite + extended 185-assertion suite
+make test           # cargo test + legacy 91-assertion suite + extended 195-assertion suite
 make test-gui       # builds the offscreen QML smoke harness
 
 # Install (frar, freerar-gui, libfreerar_ffi.so, desktop entry, icon, man page)
@@ -304,7 +306,7 @@ freerar/
 ├── gui/                       Qt 6 / QML desktop shell (CMake; src/ C++ bridge, qml/)
 ├── tests/
 │   ├── run_tests.sh           legacy CLI suite (91 assertions)
-│   ├── cli_tests.sh           extended CLI suite (185 assertions)
+│   ├── cli_tests.sh           extended CLI suite (195 assertions)
 │   ├── gui_smoke.cpp          offscreen QML smoke + screenshot harness
 │   └── zip_crypto_ref.py      independent Python AES/ZipCrypto reference
 ├── docs/                      user, CLI, formats, architecture, security, build, roadmap, publishing

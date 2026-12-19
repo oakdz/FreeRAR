@@ -50,7 +50,7 @@ check "formats table mentions zip and jar" bash -c "'$FRAR' formats | grep -q 'j
 check "hash prints sha256" bash -c "'$FRAR' hash src/a.txt | grep -Eq '^[0-9a-f]{64}  '"
 
 echo "== round-trip: multi-file formats =="
-MULTI="7z zip jar tar tar.gz tar.xz tar.bz2 tar.zst tar.lz4 cpio xar"
+MULTI="7z zip jar tar tar.gz tar.xz tar.bz2 tar.zst tar.lz4 cpio xar fr"
 for fmt in $MULTI; do
     out="round.$fmt"
     if "$FRAR" c -q "$out" src >/dev/null 2>&1; then ok "create $fmt"; else bad "create $fmt"; continue; fi
@@ -62,6 +62,18 @@ for fmt in $MULTI; do
     check "$fmt symlink preserved" test -L "ex_$fmt/src/link"
     check "$fmt unicode name preserved" test -f "ex_$fmt/src/héllo 世界.txt"
 done
+# Native .fr format: FR-X compression vs stored, and no encryption support
+echo "== native .fr format =="
+check "fr magic header" bash -c "head -c 7 round.fr | grep -q 'FREERAR'"
+"$FRAR" c -q -0 store.fr src/sub/repeat.txt
+"$FRAR" c -q -9 pack.fr src/sub/repeat.txt
+if [ "$(wc -c < pack.fr)" -lt "$(wc -c < store.fr)" ]; then
+    ok "fr level 9 smaller than level 0"
+else
+    bad "fr level 9 smaller than level 0"
+fi
+expect_code "fr rejects --password (not encryptable)" 3 "$FRAR" c -q --password x enc.fr src/a.txt
+
 # ISO image: create + list + extract files (symlinks are not preserved by ISO 9660)
 "$FRAR" c -q out.iso src >/dev/null 2>&1 && ok "create iso" || bad "create iso"
 check "test iso" "$FRAR" t -q out.iso

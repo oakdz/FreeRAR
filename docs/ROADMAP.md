@@ -12,7 +12,7 @@ Legend: ✅ shipped · 🟡 partial · ⬜ planned.
 
 ## Formats
 - ✅ Create: 7z, zip, jar, tar, tar.gz, tar.xz, tar.bz2, tar.zst, tar.lz4,
-  gz, bz2, xz, zst, lz4, cpio, ar, iso, xar
+  gz, bz2, xz, zst, lz4, cpio, ar, iso, xar, fr
 - ✅ Read: all of the above + rar/rar5, cab, lha/lzh, rpm, deb (ar), iso,
   cpio, xar, warc, mtree, lzma, lzip, compress, ZIP-based formats
   (jar/war/apk/docx/xlsx/pptx/odt/epub/…)
@@ -28,7 +28,7 @@ Legend: ✅ shipped · 🟡 partial · ⬜ planned.
 - ✅ Folder navigation with breadcrumbs and Up
 - ✅ Whole-archive search
 - ✅ In-app preview (text / image / hex) without extracting + Extract As / Open
-- ✅ Create dialog: 18 formats, compression, excludes, dereference, items list
+- ✅ Create dialog: 19 formats, compression, excludes, dereference, items list
 - ✅ Extract dialog: destination, overwrite policy, selected-only, preserve, symlink toggle, password
 - ✅ Password dialogs (preview/test), password strength meter, AES-256 vs ZipCrypto
 - ✅ Settings with persistence; safe extraction limits
@@ -68,7 +68,7 @@ Legend: ✅ shipped · 🟡 partial · ⬜ planned.
 - 🟡 FreeBSD/OpenBSD/NetBSD — build guide + CI draft; untested locally
 - 🟡 macOS — CMake/Qt path prepared; untested locally
 - ✅ Docs: README, user guide, CLI, formats, architecture, security, building, contributing, roadmap, man page
-- ✅ Tests: unit, 91 legacy CLI, 185 extended CLI, crypto reference oracle, GUI smoke
+- ✅ Tests: unit, 91 legacy CLI, 195 extended CLI, crypto reference oracle, GUI smoke
 - ⬜ Translations (i18n), accessibility audit, signed reproducible releases, fuzzing in CI
 
 ## Blueprint milestones mapping

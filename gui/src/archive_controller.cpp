@@ -60,6 +60,7 @@ const QStringList& knownExtensions() {
         QStringLiteral(".tzst"), QStringLiteral(".tar"), QStringLiteral(".zip"),
         QStringLiteral(".7z"), QStringLiteral(".jar"), QStringLiteral(".cpio"),
         QStringLiteral(".ar"), QStringLiteral(".iso"), QStringLiteral(".xar"),
+        QStringLiteral(".fr"),
         QStringLiteral(".gz"), QStringLiteral(".gzip"), QStringLiteral(".bz2"),
         QStringLiteral(".bzip2"), QStringLiteral(".xz"), QStringLiteral(".zst"),
         QStringLiteral(".zstd"), QStringLiteral(".lz4"),
@@ -78,7 +79,7 @@ QString formatDescriptionForPath(const QString& path) {
         {".tar.lz4", "LZ4-compressed tar"}, {".tar", "Tar archive"},
         {".7z", "7-Zip archive"}, {".jar", "Java archive (JAR)"}, {".zip", "ZIP archive"},
         {".cpio", "Cpio archive"}, {".ar", "Unix ar archive"}, {".iso", "ISO 9660 image"},
-        {".xar", "XAR archive"}, {".gz", "Gzip-compressed file"}, {".bz2", "Bzip2-compressed file"},
+        {".xar", "XAR archive"}, {".fr", "FreeRAR archive"}, {".gz", "Gzip-compressed file"}, {".bz2", "Bzip2-compressed file"},
         {".xz", "XZ-compressed file"}, {".zst", "Zstandard-compressed file"},
         {".lz4", "LZ4-compressed file"}, {".rar", "RAR archive"}, {".iso", "ISO image"},
     };
