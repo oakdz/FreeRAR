@@ -48,6 +48,48 @@ jobs:
           ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
 
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Pin Python for aqtinstall (the runner default 3.15 is not supported yet)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Qt 6.8 (base includes Qt Quick, QML and QuickControls2)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          setup-python: false
+          cache: true
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libarchive-dev \
+            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-xinerama0 \
+            libegl1 libfontconfig1 libdbus-1-3 python3-cryptography
+      - name: Rust unit tests
+        run: cargo test --release
+      - name: Build CLI (release)
+        run: cargo build --release
+      - name: Legacy CLI suite (91 assertions)
+        run: FREERAR=$PWD/target/release/frar bash tests/run_tests.sh
+      - name: Extended CLI suite (185 assertions)
+        run: FRAR=$PWD/target/release/frar bash tests/cli_tests.sh
+      - name: Build QML GUI + smoke harness
+        run: |
+          cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DFREERAR_BUILD_SMOKE=ON
+          cmake --build gui/build -j4
+      - name: GUI smoke test (offscreen)
+        run: |
+          mkdir -p /tmp/frar_ui
+          printf 'hello ci\n' > /tmp/frar_ci.txt
+          ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
+          QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
+
   freebsd:
     runs-on: ubuntu-latest
     steps:
@@ -112,6 +154,51 @@ jobs:
           if [ -f "$LOG" ]; then
             msg="$(tail -n 40 "$LOG" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             echo "::error title=GUI build log::${msg}"
+          fi
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: true
+          install: >-
+            mingw-w64-clang-aarch64-cmake
+            mingw-w64-clang-aarch64-ninja
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-lld
+            mingw-w64-clang-aarch64-rust
+            mingw-w64-clang-aarch64-libarchive
+            mingw-w64-clang-aarch64-qt6-base
+            mingw-w64-clang-aarch64-qt6-declarative
+      - name: Build CLI + unit tests
+        run: |
+          cargo build --release
+          cargo test --release
+      - name: Extended CLI suite (best effort on Windows ARM64)
+        continue-on-error: true
+        run: FRAR=$PWD/target/release/frar.exe bash tests/cli_tests.sh
+      - name: Build QML GUI
+        run: |
+          set -o pipefail
+          LOG="$(cygpath -u "$RUNNER_TEMP")/gui-build-arm64.log"
+          {
+            cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_PREFIX_PATH="$(cygpath -m "${MINGW_PREFIX:-/clangarm64}")"
+            cmake --build gui/build
+          } 2>&1 | tee "$LOG"
+      - name: GUI build diagnostics
+        if: failure()
+        run: |
+          LOG="$(cygpath -u "$RUNNER_TEMP")/gui-build-arm64.log"
+          if [ -f "$LOG" ]; then
+            msg="$(tail -n 40 "$LOG" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=GUI build log (ARM64)::${msg}"
           fi
 
   windows-msi:

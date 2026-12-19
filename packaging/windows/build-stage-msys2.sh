@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build FreeRAR for Windows inside MSYS2 (UCRT64) and stage a relocatable folder:
+# Build FreeRAR for Windows inside MSYS2 (UCRT64 for x64, CLANGARM64 for ARM64)
+# and stage a relocatable folder:
 #   packaging/windows/stage/
 #     frar.exe, freerar-gui.exe, freerar_ffi.dll, Qt6*.dll, platforms/, imageformats/, ...
 #     libarchive-13.dll + other MinGW runtime DLLs, README.md, LICENSE
@@ -47,9 +48,14 @@ cp "$FFI_DLL" "$STAGE/freerar_ffi.dll"
 # Qt runtime (DLLs, platform plugin, imageformats, QML modules scanned from gui/qml).
 WINDEPLOYQT=""
 for cand in windeployqt6 windeployqt6.exe windeployqt windeployqt.exe \
+            "${MINGW_PREFIX:-/ucrt64}/bin/windeployqt6.exe" \
+            "${MINGW_PREFIX:-/ucrt64}/bin/windeployqt6" \
+            "${MINGW_PREFIX:-/ucrt64}/bin/windeployqt" \
             /ucrt64/bin/windeployqt6.exe /ucrt64/bin/windeployqt.exe \
             /ucrt64/bin/windeployqt6 /ucrt64/bin/windeployqt \
-            /mingw64/bin/windeployqt6.exe /mingw64/bin/windeployqt.exe; do
+            /mingw64/bin/windeployqt6.exe /mingw64/bin/windeployqt.exe \
+            /clang64/bin/windeployqt6.exe /clang64/bin/windeployqt.exe \
+            /clangarm64/bin/windeployqt6.exe /clangarm64/bin/windeployqt.exe; do
     if command -v "$cand" >/dev/null 2>&1 || [ -x "$cand" ]; then WINDEPLOYQT="$cand"; break; fi
 done
 if [ -z "$WINDEPLOYQT" ]; then
@@ -69,7 +75,7 @@ copy_deps() {
     # separators and match the MinGW prefix anywhere in the path. `|| true`
     # keeps `set -o pipefail` happy when a binary has no MinGW DLL deps.
     ldd "$binary" 2>/dev/null | tr '\\' '/' | tr -s '/' | awk '{print $3}' \
-        | grep -Ei '/(ucrt64|mingw64|clang64)/bin/[^/]+\.dll$' \
+        | grep -Ei '/(ucrt64|mingw64|clang64|clangarm64)/bin/[^/]+\.dll$' \
         | while read -r dll; do
             [ -f "$dll" ] || continue
             base="$(basename "$dll")"

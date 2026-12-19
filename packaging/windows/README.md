@@ -26,6 +26,11 @@ Two scripts produce the Windows deliverables:
      mingw-w64-ucrt-x86_64-qt6-tools
    ```
 
+   For **ARM64** builds, use the MSYS2 **CLANGARM64** environment with the
+   `mingw-w64-clang-aarch64-*` equivalents (`clang`, `lld`, `cmake`, `ninja`,
+   `rust`, `libarchive`, `qt6-base`, `qt6-declarative`, `qt6-tools`).
+   `build-msi.ps1 -Arch arm64` selects `MSYSTEM=CLANGARM64` automatically.
+
 2. **WiX Toolset v4 CLI** (the `wix` command). Pin `4.0.5`: WiX v7 refuses
    to run with `WIX7015` unless the Open Source Maintenance Fee EULA is
    accepted; v4.0.5 is the plain MS-RL release:
@@ -44,6 +49,10 @@ From a normal PowerShell prompt in the repository root:
 ```powershell
 pwsh -File packaging\windows\build-msi.ps1
 # → dist\FreeRAR-0.1.0-x64.msi
+
+# Windows ARM64 (on a Windows 11 ARM64 machine with MSYS2 CLANGARM64 packages)
+pwsh -File packaging\windows\build-msi.ps1 -Arch arm64
+# → dist\FreeRAR-0.1.0-arm64.msi
 ```
 
 Useful options:

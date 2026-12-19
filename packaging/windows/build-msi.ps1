@@ -4,9 +4,9 @@
   Build the FreeRAR Windows MSI installer (WiX Toolset v4 CLI).
 
 .DESCRIPTION
-  1. Runs packaging/windows/build-stage-msys2.sh inside MSYS2 (UCRT64) to build
-     frar.exe, freerar-gui.exe, freerar_ffi.dll, Qt runtime and MinGW DLLs into
-     packaging/windows/stage/.
+  1. Runs packaging/windows/build-stage-msys2.sh inside MSYS2 (UCRT64 for x64,
+     CLANGARM64 for ARM64) to build frar.exe, freerar-gui.exe, freerar_ffi.dll,
+     Qt runtime and toolchain DLLs into packaging/windows/stage/.
   2. Generates a WiX source file listing every staged file with deterministic
      GUIDs, a Start Menu folder (FreeRAR + frar command prompt shortcut), a
      Desktop shortcut, per-machine install into Program Files\FreeRAR, and a
@@ -89,9 +89,10 @@ if (-not $NoStage) {
         throw "MSYS2 bash not found at '$Bash'. Install MSYS2 or pass -Msys2Root <path>."
     }
     Write-Host "==> Using MSYS2 at $Msys2Root"
-    Write-Host "==> Building Windows payload in MSYS2 UCRT64..."
+    $msystem = if ($Arch -eq "arm64") { "CLANGARM64" } else { "UCRT64" }
+    Write-Host "==> Building Windows $Arch payload in MSYS2 $msystem..."
     $env:FREERAR_ROOT = $Root
-    $env:MSYSTEM = "UCRT64"
+    $env:MSYSTEM = $msystem
     & $Bash -lc 'cd "$(cygpath -u "$FREERAR_ROOT")" && bash packaging/windows/build-stage-msys2.sh'
     if ($LASTEXITCODE -ne 0) { throw "Payload staging failed (exit $LASTEXITCODE)." }
 }
@@ -238,6 +239,9 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 Write-Host "==> Building $MsiPath"
 $wixExe = if ($wix -is [System.Management.Automation.CommandInfo]) { $wix.Source } else { $wix.FullName }
 $wixArgs = @("build", $wxsPath, "-arch", $Arch, "-o", $MsiPath)
+# WiX 4.0.5 targets .NET 6; allow it to run on newer runtimes (e.g. the ARM64
+# Windows runner may only ship .NET 8/9).
+if (-not $env:DOTNET_ROLL_FORWARD) { $env:DOTNET_ROLL_FORWARD = "LatestMajor" }
 & $wixExe @wixArgs
 if ($LASTEXITCODE -ne 0) { throw "wix build failed (exit $LASTEXITCODE)." }
 

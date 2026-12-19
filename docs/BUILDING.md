@@ -23,6 +23,50 @@ Rust crates are fetched from crates.io on first build (RustCrypto `aes`,
 
 ---
 
+## ARM64 builds
+
+No source changes are needed for ARM64 — the Rust core/CLI/FFI, libarchive FFI
+(written against `libarchive.dll`/`.so` by name) and QML GUI are portable. CI
+and the release workflow build them natively:
+
+- **Linux ARM64 (aarch64)** — `ubuntu-24.04-arm` runner. `install-qt-action`
+  detects the arm64 host and installs Qt 6.8.3 `linux_gcc_arm64`; everything
+  else matches the x86_64 steps above (`cargo test`, both CLI suites, QML build
+  + offscreen smoke). Release output: `FreeRAR-<ver>-linux-aarch64.tar.gz`.
+- **Windows ARM64** — `windows-11-arm` runner with MSYS2 **CLANGARM64**.
+  Install the ARM64 equivalents of the x64 packages:
+
+  ```sh
+  # MSYS2 CLANGARM64 shell
+  pacman -S --needed \
+    mingw-w64-clang-aarch64-clang \
+    mingw-w64-clang-aarch64-lld \
+    mingw-w64-clang-aarch64-cmake \
+    mingw-w64-clang-aarch64-ninja \
+    mingw-w64-clang-aarch64-rust \
+    mingw-w64-clang-aarch64-libarchive \
+    mingw-w64-clang-aarch64-qt6-base \
+    mingw-w64-clang-aarch64-qt6-declarative \
+    mingw-w64-clang-aarch64-qt6-tools
+  cargo build --release
+  cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_PREFIX_PATH="$(cygpath -m "$MINGW_PREFIX")"
+  cmake --build gui/build
+  ```
+
+  From PowerShell, build the ARM64 MSI + staged folder with
+  `pwsh -File packaging\windows\build-msi.ps1 -Arch arm64` (the script sets
+  `MSYSTEM=CLANGARM64` automatically). Release outputs:
+  `FreeRAR-<ver>-arm64.msi` and `FreeRAR-<ver>-windows-arm64-portable.zip`.
+  On MSYS2 Clang/LLVM-mingw the GUI links `libfreerar_ffi.dll.a` just like the
+  MinGW GCC build.
+
+The `Makefile` `install` target works on any architecture; `freerar-gui` has
+RUNPATH `$ORIGIN:$ORIGIN/../lib` so `$(PREFIX)/bin/freerar-gui` finds
+`$(PREFIX)/lib/libfreerar_ffi.so`.
+
+---
+
 ## Build (top level)
 
 ```sh

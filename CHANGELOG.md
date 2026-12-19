@@ -5,6 +5,26 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (ARM64 support)
+
+- **Linux ARM64 (aarch64)**: new CI job on `ubuntu-24.04-arm` runs unit tests,
+  both CLI suites (91 + 185 assertions), builds the QML GUI + offscreen smoke
+  harness against Qt 6.8.3 (`install-qt-action` auto-selects `linux_gcc_arm64`),
+  and the Release workflow publishes `FreeRAR-<ver>-linux-aarch64.tar.gz`.
+- **Windows ARM64**: new CI job on `windows-11-arm` and Release job build with
+  MSYS2 CLANGARM64 (`mingw-w64-clang-aarch64-*` packages) and publish
+  `FreeRAR-<ver>-arm64.msi` and `FreeRAR-<ver>-windows-arm64-portable.zip`
+  alongside the x64 assets and `SHA256SUMS`.
+- `gui/CMakeLists.txt` links `libfreerar_ffi.dll.a` for every non-MSVC Windows
+  toolchain (MinGW GCC and LLVM-mingw/Clang); `build-stage-msys2.sh` finds
+  `windeployqt6` and runtime DLLs under any MSYS2 prefix including
+  `/clangarm64`; `build-msi.ps1 -Arch arm64` stages inside `MSYSTEM=CLANGARM64`
+  and sets `DOTNET_ROLL_FORWARD=LatestMajor` so WiX 4.0.5 runs on newer .NET
+  runtimes.
+- `make install` fix: `freerar-gui` now builds with RUNPATH
+  `$ORIGIN:$ORIGIN/../lib`, so the installed binary in `$(PREFIX)/bin` finds
+  `$(PREFIX)/lib/libfreerar_ffi.so`.
+
 ### Added (Ark / WinRAR / 7-Zip feature pass)
 
 - **Add to archive** (`frar add <archive> <files>...`, GUI toolbar **Add** /

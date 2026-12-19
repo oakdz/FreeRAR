@@ -26,8 +26,8 @@ Files that should exist before the first push:
 | `docs/SECURITY.md` | Security model and reporting |
 | `.github/ISSUE_TEMPLATE/` | Bug / feature forms, links to docs & advisories |
 | `.github/PULL_REQUEST_TEMPLATE.md` | PR checklist |
-| `.github/workflows/ci.yml` | CI: Linux, FreeBSD, Windows MSYS2, Windows MSI |
-| `.github/workflows/release.yml` | Tag-driven release: Linux tarball + Windows MSI + checksums → GitHub Release |
+| `.github/workflows/ci.yml` | CI: Linux x64/ARM64, FreeBSD, Windows x64/ARM64 MSYS2, Windows MSI |
+| `.github/workflows/release.yml` | Tag-driven release: Linux x64/ARM64 tarballs + Windows x64/ARM64 MSI/portable zip + checksums → GitHub Release |
 | `.gitignore` | Excludes `target/`, `gui/build/`, `legacy-cpp/build/`, editors |
 
 Before publishing, replace the placeholder `OWNER` in
@@ -91,9 +91,11 @@ and the `linux` / `windows-msys2` checks.
 
 ## 3. Watch CI on the first push
 
-- **Actions → CI** runs `linux`, `freebsd` (VM), `windows-msys2` and `windows-msi`.
-- The Linux job is the reference: cargo tests, both CLI suites, QML build and
-  offscreen GUI smoke.
+- **Actions → CI** runs `linux`, `linux-arm64` (`ubuntu-24.04-arm`), `freebsd`
+  (VM), `windows-msys2`, `windows-arm64` (`windows-11-arm`, MSYS2 CLANGARM64)
+  and `windows-msi`.
+- The Linux jobs are the reference: cargo tests, both CLI suites, QML build
+  and offscreen GUI smoke.
 - FreeBSD/Windows jobs are the verification gate for those platforms; the MSI
   job builds `dist/FreeRAR-0.1.0-x64.msi` as an artifact. If a platform job
   fails, open its log — the steps mirror `docs/BUILDING.md`.
@@ -116,9 +118,12 @@ attached:
 
 | Asset | What it is |
 |---|---|
-| `FreeRAR-0.1.0-linux-x86_64.tar.gz` | `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page, docs |
+| `FreeRAR-0.1.0-linux-x86_64.tar.gz` | Linux x64 bundle: `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page, docs |
+| `FreeRAR-0.1.0-linux-aarch64.tar.gz` | Linux ARM64 bundle (same contents, built on `ubuntu-24.04-arm`) |
 | `FreeRAR-0.1.0-x64.msi` | Windows x64 installer (Start Menu + Desktop shortcuts) |
-| `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows portable folder (no install) |
+| `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows x64 portable folder (no install) |
+| `FreeRAR-0.1.0-arm64.msi` | Windows ARM64 installer (built on `windows-11-arm`, MSYS2 CLANGARM64) |
+| `FreeRAR-0.1.0-windows-arm64-portable.zip` | Windows ARM64 portable folder (no install) |
 | `SHA256SUMS` | SHA-256 checksums for every file above |
 
 Verify locally:

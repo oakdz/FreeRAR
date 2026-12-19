@@ -148,9 +148,13 @@ Classic archive-manager layout with a modern finish:
   extraction defaults, safe-extraction limits.
 - Drag & drop an archive to open it; drop loose files to start a new archive.
 - **`.desktop` entry, SVG icon, man page** installed by `make install`.
-- **Windows MSI installer** via `packaging/windows/build-msi.ps1` (MSYS2
-  UCRT64 + WiX v4+; Start Menu / Desktop shortcuts, per-machine install under
-  `Program Files\FreeRAR`). See `packaging/windows/README.md`.
+- **Windows MSI installers (x64 and ARM64)** via `packaging/windows/build-msi.ps1`
+  (MSYS2 UCRT64 / CLANGARM64 + WiX v4; Start Menu / Desktop shortcuts,
+  per-machine install under `Program Files\FreeRAR`). See
+  `packaging/windows/README.md`.
+- **Prebuilt release bundles** from the tag-driven workflow: Linux x86_64 and
+  ARM64 tarballs, Windows x64 and ARM64 MSI installers plus portable zips, and
+  `SHA256SUMS`.
 
 ---
 
@@ -160,7 +164,8 @@ Requirements: **Rust** (stable, 1.80+; tested with 1.100), **libarchive**
 headers, **zlib**, and for the GUI **Qt 6.8+** with Quick, QuickControls2, Gui
 and Widgets modules, plus **CMake 3.16+**. The verified environment is Arch
 Linux x86_64 with Rust 1.100.1, libarchive 3.8.11, zlib 1.4, Qt 6.12.1, CMake
-4.5, GCC 16.2.
+4.5, GCC 16.2; CI also builds natively on Linux ARM64 (`ubuntu-24.04-arm`) and
+Windows ARM64 (`windows-11-arm`, MSYS2 CLANGARM64).
 
 ```sh
 # CLI (release binary at target/release/frar)

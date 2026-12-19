@@ -43,12 +43,12 @@ set(GUI_LIB_SOURCES
 )
 
 if(WIN32)
-    if(MINGW)
-        set(FREERAR_FFI_LINK_LIB "${FREERAR_ROOT}/target/release/libfreerar_ffi.dll.a")
-    elseif(MSVC)
+    if(MSVC)
         set(FREERAR_FFI_LINK_LIB "${FREERAR_ROOT}/target/release/freerar_ffi.dll.lib")
     else()
-        set(FREERAR_FFI_LINK_LIB "${FREERAR_FFI_LIB}")
+        # MinGW-w64 GCC and LLVM-mingw/Clang (MSYS2 CLANG64/CLANGARM64) both
+        # emit a GNU-style import library alongside the DLL.
+        set(FREERAR_FFI_LINK_LIB "${FREERAR_ROOT}/target/release/libfreerar_ffi.dll.a")
     endif()
 else()
     set(FREERAR_FFI_LINK_LIB "${FREERAR_FFI_LIB}")
@@ -94,7 +94,9 @@ endif()
 if(APPLE)
     set_target_properties(freerar-gui PROPERTIES BUILD_RPATH "@executable_path" INSTALL_RPATH "@executable_path/../lib")
 elseif(UNIX)
-    set_target_properties(freerar-gui PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN/../lib")
+    # $ORIGIN works for the build tree and for a flat release bundle; ../lib
+    # makes `make install` (bin/freerar-gui + lib/libfreerar_ffi.so) work.
+    set_target_properties(freerar-gui PROPERTIES BUILD_RPATH "$ORIGIN;$ORIGIN/../lib" INSTALL_RPATH "$ORIGIN/../lib")
 endif()
 
 add_custom_command(TARGET freerar-gui POST_BUILD
