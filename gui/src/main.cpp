@@ -38,10 +38,7 @@ static QPixmap drawAppIcon(int size) {
         p.drawLine(QPointF(S(x1), S(y1)), QPointF(S(x2), S(y2)));
     };
 
-    // 7-Zip style black tile.
-    fillRect(8, 8, 496, 496, 36, QColor(0x0a, 0x0a, 0x0a));
-
-    // WinRAR style stack of three flat books: violet, blue, green.
+    // WinRAR style stack of three flat books: violet, blue, green (transparent background).
     struct Book {
         qreal y;
         QColor cover, highlight, shade;
@@ -64,7 +61,7 @@ static QPixmap drawAppIcon(int size) {
     // Leather belt.
     p.setPen(QPen(QColor(0x4a, 0x2a, 0x11), S(4)));
     p.setBrush(QColor(0x7a, 0x4a, 0x21));
-    p.drawRoundedRect(QRectF(S(234), S(90), S(44), S(332)), S(6), S(6));
+    p.drawRoundedRect(QRectF(S(234), S(100), S(44), S(312)), S(6), S(6));
 
     // Gold buckle.
     p.setPen(QPen(QColor(0x8a, 0x5a, 0x00), S(5)));

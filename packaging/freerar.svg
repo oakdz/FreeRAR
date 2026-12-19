@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <title>FreeRAR</title>
-  <desc>Stack of three belt-bound archive books on a black tile</desc>
-  <!-- 7-Zip style black tile -->
-  <rect x="8" y="8" width="496" height="496" rx="36" fill="#0a0a0a"/>
+  <desc>Stack of three belt-bound archive books on a transparent background</desc>
   <!-- WinRAR style stack of three flat books: violet, blue, green -->
   <!-- top book (violet) -->
   <rect x="64" y="112" width="384" height="96" rx="12" fill="#f2e3c2"/>
@@ -24,7 +22,7 @@
   <path d="M88 378 H332" stroke="#0b5a29" stroke-width="7" stroke-linecap="round"/>
   <path d="M370 330 H434 M370 352 H434 M370 374 H422" stroke="#cbb58d" stroke-width="4" stroke-linecap="round"/>
   <!-- leather belt -->
-  <rect x="234" y="90" width="44" height="332" rx="6" fill="#7a4a21" stroke="#4a2a11" stroke-width="4"/>
+  <rect x="234" y="100" width="44" height="312" rx="6" fill="#7a4a21" stroke="#4a2a11" stroke-width="4"/>
   <!-- gold buckle -->
   <rect x="194" y="215" width="124" height="82" rx="12" fill="#e8b019" stroke="#8a5a00" stroke-width="5"/>
   <rect x="226" y="237" width="60" height="38" rx="5" fill="#4a2b12"/>
