@@ -9,11 +9,20 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Qt 6.8 (Quick, QuickControls2)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          modules: "qtdeclarative"
+          cache: true
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cargo rustc libarchive-dev cmake \
-            qt6-base-dev qt6-declarative-dev libqt6opengl6-dev libgl1-mesa-dev python3-pip
+          sudo apt-get install -y build-essential cmake pkg-config libarchive-dev \
+            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-xinerama0 \
+            libegl1 libfontconfig1 libdbus-1-3 python3-pip
           pip install --break-system-packages cryptography || true
       - name: Rust unit tests
         run: cargo test --release
@@ -21,17 +30,18 @@ jobs:
         run: cargo build --release
       - name: Legacy CLI suite (91 assertions)
         run: FREERAR=$PWD/target/release/frar bash tests/run_tests.sh
-      - name: Extended CLI suite (formats, encryption, convert, limits, JSON)
+      - name: Extended CLI suite (185 assertions)
         run: FRAR=$PWD/target/release/frar bash tests/cli_tests.sh
       - name: Build QML GUI + smoke harness
         run: |
-          cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release -DFREERAR_BUILD_SMOKE=ON
+          cmake -S gui -B gui/build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DFREERAR_BUILD_SMOKE=ON
           cmake --build gui/build -j4
       - name: GUI smoke test (offscreen)
         run: |
           mkdir -p /tmp/frar_ui
           printf 'hello ci\n' > /tmp/frar_ci.txt
-          QT_QPA_PLATFORM=offscreen ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
+          ./target/release/frar c -q --password ci /tmp/frar_ui/ci.zip /tmp/frar_ci.txt
           QT_QPA_PLATFORM=offscreen ./gui/build/freerar-gui-smoke /tmp/frar_ui/ci.zip /tmp/frar_ui/shots 'ci' frar_ci.txt
 
   freebsd:

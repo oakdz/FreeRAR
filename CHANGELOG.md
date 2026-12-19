@@ -73,6 +73,13 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ### Added
 
+- Release workflow now publishes downloadable binaries on every `v*` tag:
+  Linux bundle (`FreeRAR-<ver>-linux-x86_64.tar.gz` with `frar`, `freerar-gui`,
+  `libfreerar_ffi.so`, desktop file, icon, man page, docs), Windows x64 MSI
+  (`FreeRAR-<ver>-x64.msi`) and portable zip
+  (`FreeRAR-<ver>-windows-x64-portable.zip`), plus `SHA256SUMS`; the Linux CI
+  and release jobs install Qt 6.8.3 via `install-qt-action` so the QML build
+  works on Ubuntu runners.
 - `frar verify <file.sha256|archive>`: verifies SHA-256 checksum sidecars
   (GNU sha256sum, BSD `SHA256 (name) = hash`, and bare-hash formats, multiple
   entries, relative paths resolved against the checksum file). Plain `.tar.gz`

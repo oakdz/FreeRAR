@@ -111,15 +111,26 @@ git tag -a v0.1.0 -m "FreeRAR 0.1.0"
 git push origin v0.1.0
 ```
 
-It runs the full test suite, builds the Linux bundle
-(`FreeRAR-0.1.0-linux-x86_64.tar.gz` + `.sha256`) and the Windows MSI
-(`FreeRAR-0.1.0-x64.msi`), then publishes a GitHub Release with generated
-notes and all files attached. Check the release page afterwards, and verify the
-tarball checksum locally:
+It runs the full test suite and publishes a GitHub Release with these binaries
+attached:
+
+| Asset | What it is |
+|---|---|
+| `FreeRAR-0.1.0-linux-x86_64.tar.gz` | `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page, docs |
+| `FreeRAR-0.1.0-x64.msi` | Windows x64 installer (Start Menu + Desktop shortcuts) |
+| `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows portable folder (no install) |
+| `SHA256SUMS` | SHA-256 checksums for every file above |
+
+Verify locally:
 
 ```sh
-sha256sum -c FreeRAR-0.1.0-linux-x86_64.tar.gz.sha256
+sha256sum -c SHA256SUMS
 ```
+
+The Linux job uses Rust stable and Qt 6.8.3 (`jurplel/install-qt-action`), so
+the QML GUI builds on the Ubuntu runner; Windows uses MSYS2 UCRT64 + WiX. If
+one of the two platform jobs fails, the publish job waits — fix the job and
+re-run it from the Actions tab, or delete/re-push the tag once fixed.
 
 For later versions: bump `version` in `Cargo.toml`, `gui/CMakeLists.txt` and
 `src/theme` / `setApplicationVersion` if hard-coded, move the `CHANGELOG.md`
