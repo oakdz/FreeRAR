@@ -146,10 +146,10 @@ paths.
 ### Windows MSI installer
 
 From a normal PowerShell prompt on Windows (needs MSYS2 UCRT64 packages and the
-WiX v4+ CLI `wix`; see `packaging/windows/README.md` for the full package list):
+WiX v4 CLI `wix`; see `packaging/windows/README.md` for the full package list):
 
 ```powershell
-dotnet tool install --global wix
+dotnet tool install --global wix --version 4.0.5
 pwsh -File packaging\windows\build-msi.ps1 -Version 0.1.0
 # -> dist\FreeRAR-0.1.0-x64.msi
 ```

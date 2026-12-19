@@ -130,6 +130,10 @@ All notable changes to FreeRAR are documented here. The project uses
 - Windows MSI: the generated WiX source now recreates the staged directory tree
   (`platforms\`, `imageformats\`, `qml\...`) instead of flattening every file
   into `Program Files\FreeRAR`.
+- CI and docs pin the WiX CLI to **4.0.5** (`dotnet tool install --global wix
+  --version 4.0.5`): the current WiX v7 installed by `dotnet tool install
+  --global wix` fails with `WIX7015: You must accept the Open Source
+  Maintenance Fee (OSMF) EULA`.
 - Windows staging (`build-stage-msys2.sh`) finds MinGW/UCRT64 runtime DLLs
   even when MSYS2 lives outside `C:\msys64` (e.g. `D:\a\_temp\msys64` on CI
   runners): `copy_deps` now normalizes `ldd` paths and matches the

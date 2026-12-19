@@ -26,10 +26,12 @@ Two scripts produce the Windows deliverables:
      mingw-w64-ucrt-x86_64-qt6-tools
    ```
 
-2. **WiX Toolset v4 or newer CLI** (the `wix` command):
+2. **WiX Toolset v4 CLI** (the `wix` command). Pin `4.0.5`: WiX v7 refuses
+   to run with `WIX7015` unless the Open Source Maintenance Fee EULA is
+   accepted; v4.0.5 is the plain MS-RL release:
 
    ```powershell
-   dotnet tool install --global wix
+   dotnet tool install --global wix --version 4.0.5
    # ensure %USERPROFILE%\.dotnet\tools is on PATH (the script also probes it)
    ```
 

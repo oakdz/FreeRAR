@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Build the FreeRAR Windows MSI installer (WiX Toolset v4/v5/v6 CLI).
+  Build the FreeRAR Windows MSI installer (WiX Toolset v4 CLI).
 
 .DESCRIPTION
   1. Runs packaging/windows/build-stage-msys2.sh inside MSYS2 (UCRT64) to build
@@ -21,7 +21,9 @@
         mingw-w64-ucrt-x86_64-qt6-base ^
         mingw-w64-ucrt-x86_64-qt6-declarative ^
         mingw-w64-ucrt-x86_64-qt6-tools
-  - WiX Toolset v4+ CLI on PATH:  dotnet tool install --global wix
+  - WiX Toolset v4 CLI on PATH:  dotnet tool install --global wix --version 4.0.5
+    (WiX v7 fails with WIX7015 unless the Open Source Maintenance Fee EULA
+    is accepted; v4.0.5 is the last plain open-source MS-RL release).
     (adds %USERPROFILE%\.dotnet\tools to PATH; this script also probes there)
   - .NET 6+ (ships with the dotnet SDK used for the global tool).
 
@@ -229,7 +231,7 @@ if (-not $wix) {
     if (Test-Path $fallback) {
         $wix = Get-Item $fallback
     } else {
-        throw "WiX Toolset v4+ CLI ('wix') not found. Install with: dotnet tool install --global wix"
+        throw "WiX Toolset v4 CLI ('wix') not found. Install with: dotnet tool install --global wix --version 4.0.5"
     }
 }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
