@@ -13,6 +13,7 @@ pub mod options;
 pub mod progress;
 pub mod secret;
 pub mod security;
+pub mod xar_native;
 pub mod zip_native;
 
 pub use entry::Entry;

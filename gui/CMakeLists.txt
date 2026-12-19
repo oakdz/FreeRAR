@@ -9,6 +9,11 @@ set(CMAKE_AUTOMOC ON)
 
 option(FREERAR_BUILD_SMOKE "Build the offscreen GUI smoke test / screenshot harness" OFF)
 
+if(WIN32 AND DEFINED ENV{MINGW_PREFIX})
+    # MSYS2 sets MINGW_PREFIX=/ucrt64 (or /mingw64, /clang64); help CMake find Qt 6.
+    list(APPEND CMAKE_PREFIX_PATH "$ENV{MINGW_PREFIX}")
+endif()
+
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Gui Widgets)
 
 set(FREERAR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")

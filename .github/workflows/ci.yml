@@ -92,7 +92,8 @@ jobs:
         run: FRAR=$PWD/target/release/frar.exe bash tests/cli_tests.sh
       - name: Build QML GUI
         run: |
-          cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"
           cmake --build gui/build
 
   windows-msi:

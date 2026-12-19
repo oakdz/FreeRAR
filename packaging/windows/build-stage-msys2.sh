@@ -22,7 +22,7 @@ if command -v ninja >/dev/null 2>&1; then
 elif command -v mingw32-make >/dev/null 2>&1; then
     GEN=(-G "MinGW Makefiles")
 fi
-cmake -S gui -B gui/build-win "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release
+cmake -S gui -B gui/build-win "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"
 cmake --build gui/build-win -j"$(nproc 2>/dev/null || echo 4)"
 
 STAGE="$ROOT/packaging/windows/stage"

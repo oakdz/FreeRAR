@@ -20,6 +20,7 @@ use crate::options::{
 use crate::secret::SecretString;
 use crate::progress::{OpContext, Progress};
 use crate::security::{matches_any, sanitize_entry_path, symlink_stays_inside, unique_name_utf8};
+use crate::xar_native;
 use crate::zip_native::{self, Status as ZipStatus};
 
 fn zip_code(st: ZipStatus) -> ErrorCode {
@@ -111,6 +112,28 @@ pub fn list(archive: &str, ctx: &OpContext) -> ListResult {
             }
             Err((st, msg)) => {
                 return ListResult { ok: false, code: zip_code(st).as_i32(), error: msg, entries: Vec::new(), total_size: 0 };
+            }
+        }
+    }
+    if xar_native::looks_like_xar(path) {
+        match xar_native::read_archive(path) {
+            Ok(arch) => {
+                let mut out = xar_native::list_result(&arch);
+                let mut idx: u32 = 0;
+                for en in &out.entries {
+                    idx += 1;
+                    ctx.emit(Progress { entry_index: idx, entry_count: 0, bytes_done: out.total_size, bytes_total: out.total_size, current: en.path.clone() });
+                    if ctx.cancelled() {
+                        out.ok = false;
+                        out.code = ErrorCode::General.as_i32();
+                        out.error = "Cancelled".into();
+                        return out;
+                    }
+                }
+                return out;
+            }
+            Err(e) => {
+                return ListResult { ok: false, code: e.code.as_i32(), error: e.message, entries: Vec::new(), total_size: 0 };
             }
         }
     }
@@ -270,9 +293,183 @@ fn extract_zip_native(archive: &str, opts: &ExtractOptions, ctx: &OpContext) -> 
     Ok(res)
 }
 
+// ---- native XAR extract / test ---------------------------------------------
+
+fn extract_xar_native(archive: &str, opts: &ExtractOptions, ctx: &OpContext) -> Result<ResultInfo> {
+    let dest = if opts.destination.as_os_str().is_empty() { PathBuf::from(".") } else { opts.destination.clone() };
+    fs::create_dir_all(&dest).map_err(|e| FreerarError::general(format!("cannot create destination: {e}")))?;
+    let path = Path::new(archive);
+    let arch = xar_native::read_archive(path)?;
+    let total_bytes: u64 = arch.entries.iter().filter(|e| e.kind == xar_native::EntryKind::File).map(|e| e.size).sum();
+    let total_entries = arch.entries.len() as u32;
+    let mut res = ResultInfo { ok: true, cancelled: false, code: 0, error: String::new(), entries: 0, skipped: 0, bytes: 0 };
+    let mut dirs: Vec<(PathBuf, u32, i64)> = Vec::new();
+    let mut bytes_done: u64 = 0;
+    let mut idx: u32 = 0;
+
+    for ze in &arch.entries {
+        let Some(clean) = sanitize_entry_path(&ze.name) else {
+            res.skipped += 1;
+            continue;
+        };
+        if !matches_any(&opts.include_patterns, &clean) {
+            continue;
+        }
+        if opts.limits.max_entries > 0 && res.entries as u64 >= opts.limits.max_entries {
+            return Err(FreerarError::blocked(format!(
+                "Extraction blocked: entry limit reached ({})",
+                opts.limits.max_entries
+            )));
+        }
+        let target = crate::security::clean_path_join(&dest, &clean);
+        match ze.kind {
+            xar_native::EntryKind::Dir => {
+                fs::create_dir_all(&target).map_err(|e| FreerarError::general(format!("cannot create directory {}: {e}", target.display())))?;
+                dirs.push((target, ze.mode, ze.mtime));
+                res.entries += 1;
+                idx += 1;
+                ctx.emit(Progress { entry_index: idx, entry_count: total_entries, bytes_done, bytes_total: total_bytes.max(bytes_done), current: clean.clone() });
+                if ctx.cancelled() {
+                    return Ok(ResultInfo { ok: false, cancelled: true, code: ErrorCode::General.as_i32(), error: "Cancelled".into(), entries: res.entries, skipped: res.skipped, bytes: res.bytes });
+                }
+            }
+            xar_native::EntryKind::Symlink => {
+                if opts.no_symlinks || !symlink_stays_inside(&clean, &ze.link) {
+                    res.skipped += 1;
+                    continue;
+                }
+                if let Some(parent) = target.parent() {
+                    fs::create_dir_all(parent).ok();
+                }
+                let Some(prepared) = libarchive::prepare_target(&target, 0, opts.overwrite, ctx) else {
+                    res.skipped += 1;
+                    continue;
+                };
+                #[cfg(unix)]
+                let ok = std::os::unix::fs::symlink(&ze.link, &prepared).is_ok();
+                #[cfg(windows)]
+                let ok = std::os::windows::fs::symlink_file(&ze.link, &prepared).is_ok();
+                if !ok {
+                    res.skipped += 1;
+                    continue;
+                }
+                res.entries += 1;
+                idx += 1;
+                ctx.emit(Progress { entry_index: idx, entry_count: total_entries, bytes_done, bytes_total: total_bytes.max(bytes_done), current: clean.clone() });
+                if ctx.cancelled() {
+                    return Ok(ResultInfo { ok: false, cancelled: true, code: ErrorCode::General.as_i32(), error: "Cancelled".into(), entries: res.entries, skipped: res.skipped, bytes: res.bytes });
+                }
+            }
+            _ => {
+                if opts.limits.max_file_bytes > 0 && ze.size > opts.limits.max_file_bytes {
+                    return Err(FreerarError::blocked(format!("Extraction blocked: {clean} exceeds the single-file size limit")));
+                }
+                if opts.limits.max_total_bytes > 0 && res.bytes + ze.size > opts.limits.max_total_bytes {
+                    return Err(FreerarError::blocked("Extraction blocked: total extracted size limit reached"));
+                }
+                if let Some(parent) = target.parent() {
+                    fs::create_dir_all(parent).map_err(|e| FreerarError::general(format!("cannot create directory for {clean}: {e}")))?;
+                }
+                let Some(prepared) = libarchive::prepare_target(&target, ze.size, opts.overwrite, ctx) else {
+                    res.skipped += 1;
+                    continue;
+                };
+                let mut file = fs::File::create(&prepared).map_err(|e| FreerarError::general(format!("cannot write: {}: {e}", prepared.display())))?;
+                let mut write_failed = false;
+                let mut limit_hit: Option<FreerarError> = None;
+                let mut entry_bytes: u64 = 0;
+                let r = xar_native::stream_entry(path, &arch, ze, None, &mut |d| {
+                    if write_failed || limit_hit.is_some() {
+                        return false;
+                    }
+                    if opts.limits.max_file_bytes > 0 && entry_bytes + d.len() as u64 > opts.limits.max_file_bytes {
+                        limit_hit = Some(FreerarError::blocked(format!("Extraction blocked: {clean} exceeds the single-file size limit")));
+                        return false;
+                    }
+                    if opts.limits.max_total_bytes > 0 && res.bytes + entry_bytes + d.len() as u64 > opts.limits.max_total_bytes {
+                        limit_hit = Some(FreerarError::blocked("Extraction blocked: total extracted size limit reached"));
+                        return false;
+                    }
+                    if file.write_all(d).is_err() {
+                        write_failed = true;
+                        return false;
+                    }
+                    entry_bytes += d.len() as u64;
+                    bytes_done += d.len() as u64;
+                    ctx.emit(Progress { entry_index: idx + 1, entry_count: total_entries, bytes_done, bytes_total: total_bytes.max(bytes_done), current: clean.clone() });
+                    !ctx.cancelled()
+                });
+                drop(file);
+                if let Some(err) = limit_hit {
+                    let _ = fs::remove_file(&prepared);
+                    return Err(err);
+                }
+                if write_failed {
+                    let _ = fs::remove_file(&prepared);
+                    return Err(FreerarError::general(format!("error writing: {}", prepared.display())));
+                }
+                if let Err(e) = r {
+                    let _ = fs::remove_file(&prepared);
+                    return Err(e);
+                }
+                if ctx.cancelled() {
+                    let _ = fs::remove_file(&prepared);
+                    return Ok(ResultInfo { ok: false, cancelled: true, code: ErrorCode::General.as_i32(), error: "Cancelled".into(), entries: res.entries, skipped: res.skipped, bytes: res.bytes });
+                }
+                libarchive::apply_metadata(&prepared, if ze.mode == 0 { 0o644 } else { ze.mode }, ze.mtime, opts.preserve_permissions, opts.preserve_mtime);
+                res.bytes += entry_bytes;
+                res.entries += 1;
+                idx += 1;
+                ctx.emit(Progress { entry_index: idx, entry_count: total_entries, bytes_done, bytes_total: total_bytes.max(bytes_done), current: clean.clone() });
+                if ctx.cancelled() {
+                    return Ok(ResultInfo { ok: false, cancelled: true, code: ErrorCode::General.as_i32(), error: "Cancelled".into(), entries: res.entries, skipped: res.skipped, bytes: res.bytes });
+                }
+            }
+        }
+    }
+    for (p, mode, mtime) in dirs.iter().rev() {
+        libarchive::apply_metadata(p, if *mode == 0 { 0o755 } else { *mode }, *mtime, opts.preserve_permissions, opts.preserve_mtime);
+    }
+    Ok(res)
+}
+
+fn test_xar_native(archive: &str, pre_total: u64, pre_count: u32, ctx: &OpContext) -> Result<ResultInfo> {
+    let path = Path::new(archive);
+    let arch = xar_native::read_archive(path)?;
+    let mut res = ResultInfo { ok: true, cancelled: false, code: 0, error: String::new(), entries: 0, skipped: 0, bytes: 0 };
+    let mut done: u64 = 0;
+    let mut idx: u32 = 0;
+    for ze in &arch.entries {
+        idx += 1;
+        if ze.kind == xar_native::EntryKind::File {
+            let r = xar_native::stream_entry(path, &arch, ze, None, &mut |d| {
+                done += d.len() as u64;
+                res.bytes = done;
+                ctx.emit(Progress { entry_index: idx, entry_count: pre_count, bytes_done: done, bytes_total: pre_total.max(done), current: ze.name.clone() });
+                !ctx.cancelled()
+            });
+            match r {
+                Ok((_, true)) => {}
+                Ok((_, false)) => {
+                    if ctx.cancelled() {
+                        return Ok(ResultInfo { ok: false, cancelled: true, code: ErrorCode::General.as_i32(), error: "Cancelled".into(), entries: res.entries, skipped: 0, bytes: res.bytes });
+                    }
+                    return Err(FreerarError::corrupt(format!("{}: extraction stopped early", ze.name)));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        res.entries += 1;
+    }
+    Ok(res)
+}
+
 // ---- extract ---------------------------------------------------------------
 
 pub fn extract(archive: &str, opts: &ExtractOptions, ctx: &OpContext) -> Result<ResultInfo> {
+    if xar_native::looks_like_xar(Path::new(archive)) {
+        return extract_xar_native(archive, opts, ctx);
+    }
     let pre = list(archive, &OpContext::default());
     let has_encrypted = pre.entries.iter().any(|e| e.is_encrypted);
     if Path::new(archive).exists() && zip_native::looks_like_zip(Path::new(archive)) && has_encrypted {
@@ -285,7 +482,11 @@ pub fn extract(archive: &str, opts: &ExtractOptions, ctx: &OpContext) -> Result<
 // ---- test ------------------------------------------------------------------
 
 pub fn test(archive: &str, password: Option<&str>, ctx: &OpContext) -> Result<ResultInfo> {
+    let _ = password;
     let pre = list(archive, &OpContext::default());
+    if xar_native::looks_like_xar(Path::new(archive)) {
+        return test_xar_native(archive, pre.total_size, pre.entries.len() as u32, ctx);
+    }
     let has_encrypted = pre.entries.iter().any(|e| e.is_encrypted);
     if Path::new(archive).exists() && zip_native::looks_like_zip(Path::new(archive)) && has_encrypted {
         let path = Path::new(archive);
@@ -384,6 +585,61 @@ pub fn read_entry(
             Err((st, msg)) => {
                 out.code = zip_code(st).as_i32();
                 out.error = msg;
+                return out;
+            }
+        }
+    }
+    if xar_native::looks_like_xar(path) {
+        match xar_native::read_archive(path) {
+            Ok(arch) => {
+                if let Some(ze) = arch.entries.iter().find(|z| z.name == entry_path || z.name.trim_end_matches('/') == want) {
+                    if ze.kind == xar_native::EntryKind::Dir {
+                        out.error = "Entry is a folder".into();
+                        out.code = ErrorCode::General.as_i32();
+                        return out;
+                    }
+                    if ze.kind == xar_native::EntryKind::Symlink {
+                        out.ok = true;
+                        out.code = 0;
+                        out.full_size = 0;
+                        out.truncated = false;
+                        out.is_symlink = true;
+                        return out;
+                    }
+                    let mut data: Vec<u8> = Vec::new();
+                    let mut full: u64 = 0;
+                    let r = xar_native::stream_entry(path, &arch, ze, Some(max_bytes), &mut |d| {
+                        if (data.len() as u64) < max_bytes {
+                            let take = (d.len() as u64).min(max_bytes - data.len() as u64) as usize;
+                            data.extend_from_slice(&d[..take]);
+                        }
+                        full += d.len() as u64;
+                        true
+                    });
+                    match r {
+                        Ok(_) => {
+                            out.ok = true;
+                            out.code = 0;
+                            out.full_size = ze.size;
+                            out.truncated = ze.size > max_bytes;
+                            out.is_symlink = false;
+                            out.data = base64::engine::general_purpose::STANDARD.encode(&data);
+                            return out;
+                        }
+                        Err(e) => {
+                            out.code = e.code.as_i32();
+                            out.error = e.message;
+                            return out;
+                        }
+                    }
+                }
+                out.code = ErrorCode::General.as_i32();
+                out.error = format!("Entry not found: {entry_path}");
+                return out;
+            }
+            Err(e) => {
+                out.code = e.code.as_i32();
+                out.error = e.message;
                 return out;
             }
         }
@@ -610,6 +866,10 @@ pub fn create(archive: &str, inputs: &[String], opts: &CreateOptions, ctx: &OpCo
             }
         }
         return Ok(ResultInfo::ok(zi.len() as i32, 0, zi.iter().map(|i| i.size).sum()));
+    }
+
+    if opts.format == FormatId::Xar {
+        return xar_native::create_xar(archive, &items, opts, ctx);
     }
 
     libarchive::create(archive, &items, opts, ctx)

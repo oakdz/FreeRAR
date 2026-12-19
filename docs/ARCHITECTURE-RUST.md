@@ -72,7 +72,8 @@ FreeRAR/
 │   │       │   └── limits.rs      # bomb / size / count / depth policy
 │   │       ├── engines/
 │   │       │   ├── mod.rs         # Backend trait, BackendRegistry
-│   │       │   ├── libarchive.rs  # FFI wrapper: broad read + tar/7z/cpio/iso/xar/ar write
+│   │       │   ├── libarchive.rs  # FFI wrapper: broad read + tar/7z/cpio/iso/ar write
+│   │       │   ├── xar_native.rs  # native XAR reader/writer (independent of libarchive version)
 │   │       │   ├── zip_native.rs  # ZIP/ZIP64/JAR + AES-256/192/128 + ZipCrypto
 │   │       │   └── sniff.rs       # magic detection, confidence
 │   │       ├── ops/
@@ -269,7 +270,8 @@ pub trait ArchiveWriter: Send {
 
 | Backend | Responsibilities in v1 | Why |
 |---|---|---|
-| `LibarchiveBackend` | Read/extract/list/test for every container libarchive supports (7z, zip, rar/rar5, tar + gz/bz2/xz/zst/lz4, cpio, ar, iso, cab, lha, xar, rpm, raw single-file filters). Create: 7z, tar*, cpio, ar, iso, xar, raw+filter, unencrypted ZIP/JAR. | Broadest format coverage with one audited C library; avoids inventing format code. |
+| `LibarchiveBackend` | Read/extract/list/test for every container libarchive supports (7z, zip, rar/rar5, tar + gz/bz2/xz/zst/lz4, cpio, ar, iso, cab, lha, xar, rpm, raw single-file filters). Create: 7z, tar*, cpio, ar, iso, raw+filter, unencrypted ZIP/JAR. | Broadest format coverage with one audited C library; avoids inventing format code. |
+| `XarNative` (`xar_native.rs`) | Native XAR read/list/extract/test/preview/create (zlib TOC + heap, SHA-1 checksums, directories, symlinks, unicode names via base64). Used instead of libarchive because libarchive 3.7.x (Ubuntu 24.04 / Debian) misreads multi-file XAR entry sizes on extraction. | Small, fully specified container; removes the libarchive/libxml2 version dependency and keeps XAR working identically on every platform. |
 | `ZipNativeBackend` | ZIP/ZIP64/JAR read+create incl. AES-128/192/256 (AE-1/AE-2), ZipCrypto, symlinks, Unix perms; store + deflate. | libarchive cannot decrypt or encrypt; this is a small, well-specified format we can own in safe Rust + RustCrypto. Port of the already cross-validated C++ engine (`tests/zip_crypto_ref.py` stays as independent oracle). |
 | `ExternalToolBackend` (optional, off by default) | Delegates decryption of encrypted 7z/RAR to `7z`/`unrar` if present on PATH, with explicit user setting "Backends → external tools". | Honest fallback for formats we cannot decrypt in-process; never required. |
 | Future | `SevenZipNativeBackend` (AES-7z), multi-volume split/join, WIM. | Only with a filled-in capability matrix and tests. |

@@ -103,6 +103,18 @@ All notable changes to FreeRAR are documented here. The project uses
   and the Makefile redirects stdin so interactive overwrite prompts can never
   block `make test`.
 
+### Fixed (XAR on libarchive 3.7.x)
+
+- **XAR archives are now read, listed, extracted, tested, previewed and created
+  by a native Rust engine** (`crates/freerar-core/src/xar_native.rs`, zlib TOC
+  and data, SHA-1 checksums, base64-encoded non-ASCII names, directories and
+  symlinks). libarchive 3.7.x — the version on Ubuntu 24.04 and Debian — misreads
+  multi-file XAR entry sizes during extraction, which made `frar x` produce
+  corrupt XAR contents and failed the extended CLI suite on the Ubuntu CI
+  runner (`xar content matches`). Archives written by FreeRAR are readable by
+  bsdtar/libarchive 3.7.2 and 3.8.11, and XAR files written by bsdtar 3.7.x or
+  3.8.x are extracted correctly by FreeRAR.
+
 ### Fixed (CI / release pipeline)
 
 - Linux CI and release jobs install Qt 6.8.3 with the runner's default Python
@@ -111,7 +123,10 @@ All notable changes to FreeRAR are documented here. The project uses
   and QuickControls2 are part of the base Qt 6 archive.
 - Windows builds link `freerar-gui.exe` against the MinGW import library
   (`libfreerar_ffi.dll.a`) instead of the `.dll` itself; `windeployqt6` lookup
-  also probes `/ucrt64/bin` and `/mingw64/bin`.
+  also probes `/ucrt64/bin` and `/mingw64/bin`. CMake appends the MSYS2
+  `MINGW_PREFIX` to `CMAKE_PREFIX_PATH` and the Windows CI/stage scripts pass
+  `-DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"` so `find_package(Qt6)`
+  finds MSYS2's Qt in `/ucrt64/lib/cmake/Qt6`.
 - Windows MSI: the generated WiX source now recreates the staged directory tree
   (`platforms\`, `imageformats\`, `qml\...`) instead of flattening every file
   into `Program Files\FreeRAR`.
