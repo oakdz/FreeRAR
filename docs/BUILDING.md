@@ -116,17 +116,28 @@ BSD; report GUI issues if QML modules are missing on your release.
 
 ### MSYS2 UCRT64 (tested target in CI)
 
+Use the **native MinGW** CMake and Ninja packages (`mingw-w64-ucrt-x86_64-cmake`
+/ `-ninja`), not the MSYS `cmake` package: Qt 6's CMake config errors out under
+MSYS CMake (`file RELATIVE_PATH must be passed a full path`). Run from the
+**MSYS2 UCRT64** shell:
+
 ```sh
-pacman -S --needed make cmake ^
-  mingw-w64-ucrt-x86_64-rust ^
-  mingw-w64-ucrt-x86_64-libarchive ^
-  mingw-w64-ucrt-x86_64-qt6-base ^
-  mingw-w64-ucrt-x86_64-qt6-declarative
+pacman -S --needed \
+  mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-cmake \
+  mingw-w64-ucrt-x86_64-ninja \
+  mingw-w64-ucrt-x86_64-rust \
+  mingw-w64-ucrt-x86_64-libarchive \
+  mingw-w64-ucrt-x86_64-qt6-base \
+  mingw-w64-ucrt-x86_64-qt6-declarative \
+  mingw-w64-ucrt-x86_64-qt6-tools
 cargo build --release
-cmake -S gui -B gui/build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$(cygpath -m "$MINGW_PREFIX")"
 cmake --build gui/build
 ```
 
+The GUI links against the Rust import library `target/release/libfreerar_ffi.dll.a`.
 Run `windeployqt6 --release gui/build/freerar-gui.exe` and copy
 `libarchive-13.dll` and `freerar_ffi.dll` next to the executable to distribute.
 The Rust core uses `archive_read/write_open_filename_w` on `_WIN32` for Unicode

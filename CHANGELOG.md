@@ -137,6 +137,14 @@ All notable changes to FreeRAR are documented here. The project uses
 - FreeBSD CI installs `bash`, `coreutils` (for `sha256sum` in the CLI
   checksum test) and `python3`; Qt packages are no longer installed there
   since the FreeBSD job verifies the Rust core and `frar` CLI.
+- Windows MSYS2 builds use the native MinGW CMake/Ninja packages
+  (`mingw-w64-ucrt-x86_64-cmake` / `-ninja`) and pass
+  `-DCMAKE_PREFIX_PATH="$(cygpath -m "$MINGW_PREFIX")"`; the MSYS `cmake`
+  package fails inside Qt 6's config with `file RELATIVE_PATH must be passed a
+  full path`. `build-msi.ps1` now auto-detects the MSYS2 root (`%MSYS2_ROOT%`,
+  `%RUNNER_TEMP%\msys64`, `C:\msys64`) and CI passes the `msys2-location`
+  output of `setup-msys2`, fixing `cargo: command not found` when MSYS2 is not
+  at `C:\msys64`.
 
 ## [0.1.0] — 2026-12-19
 

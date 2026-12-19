@@ -67,14 +67,13 @@ jobs:
       - name: Install WiX Toolset (v4+ CLI)
         run: dotnet tool install --global wix
       - uses: msys2/setup-msys2@v2
+        id: msys2
         with:
           msystem: UCRT64
           update: true
           install: >-
-            base-devel
-            make
-            cmake
-            ninja
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-rust
             mingw-w64-ucrt-x86_64-libarchive
@@ -86,7 +85,7 @@ jobs:
         run: |
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           $version = "${{ github.ref_name }}".TrimStart("v")
-          ./packaging/windows/build-msi.ps1 -Version $version
+          ./packaging/windows/build-msi.ps1 -Version $version -Msys2Root "${{ steps.msys2.outputs['msys2-location'] }}"
           Compress-Archive -Path "packaging/windows/stage/*" -DestinationPath "dist/FreeRAR-$version-windows-x64-portable.zip" -Force
       - uses: actions/upload-artifact@v4
         with:

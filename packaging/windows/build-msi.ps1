@@ -36,7 +36,7 @@ param(
     [ValidateSet("x64", "arm64")]
     [string]$Arch = "x64",
     [string]$MsiName = "",
-    [string]$Msys2Root = "C:\msys64",
+    [string]$Msys2Root = "",
     [switch]$StageOnly,
     [switch]$NoStage,
     [switch]$KeepWxs
@@ -70,10 +70,23 @@ function Escape-Xml([string]$text) {
 
 # ---- 1. Stage the payload --------------------------------------------------
 if (-not $NoStage) {
+    if (-not $Msys2Root) {
+        $candidates = @()
+        if ($env:MSYS2_ROOT) { $candidates += $env:MSYS2_ROOT }
+        if ($env:RUNNER_TEMP) { $candidates += (Join-Path $env:RUNNER_TEMP "msys64") }
+        $candidates += "C:\msys64"
+        foreach ($cand in $candidates) {
+            if (Test-Path (Join-Path $cand "usr\bin\bash.exe")) { $Msys2Root = $cand; break }
+        }
+    }
+    if (-not $Msys2Root) {
+        throw "MSYS2 not found (tried `$env:MSYS2_ROOT, `$env:RUNNER_TEMP\msys64, C:\msys64). Pass -Msys2Root <path>."
+    }
     $Bash = Join-Path $Msys2Root "usr\bin\bash.exe"
     if (-not (Test-Path $Bash)) {
         throw "MSYS2 bash not found at '$Bash'. Install MSYS2 or pass -Msys2Root <path>."
     }
+    Write-Host "==> Using MSYS2 at $Msys2Root"
     Write-Host "==> Building Windows payload in MSYS2 UCRT64..."
     $env:FREERAR_ROOT = $Root
     $env:MSYSTEM = "UCRT64"

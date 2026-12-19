@@ -9,10 +9,16 @@ Two scripts produce the Windows deliverables:
 
 ## Prerequisites
 
-1. **MSYS2** (default `C:\msys64`) with the **UCRT64** environment packages:
+1. **MSYS2** (default `C:\msys64`; the script also checks `%MSYS2_ROOT%` and
+   `%RUNNER_TEMP%\msys64`) with the **UCRT64** environment packages. Use the
+   native MinGW CMake/Ninja packages, not the MSYS `cmake` package (Qt 6's CMake
+   config fails under MSYS CMake):
 
    ```sh
-   pacman -S --needed base-devel make cmake ninja \
+   pacman -S --needed \
+     mingw-w64-ucrt-x86_64-gcc \
+     mingw-w64-ucrt-x86_64-cmake \
+     mingw-w64-ucrt-x86_64-ninja \
      mingw-w64-ucrt-x86_64-rust \
      mingw-w64-ucrt-x86_64-libarchive \
      mingw-w64-ucrt-x86_64-qt6-base \
@@ -48,7 +54,7 @@ Useful options:
 | `-StageOnly` | Build `stage\` only (skip WiX) |
 | `-NoStage` | Reuse an existing `stage\` folder |
 | `-KeepWxs` | Keep `FreeRAR.generated.wxs` for inspection |
-| `-Msys2Root D:\msys64` | Non-default MSYS2 location |
+| `-Msys2Root D:\msys64` | MSYS2 location (default: auto-detect `%MSYS2_ROOT%`, `%RUNNER_TEMP%\msys64`, `C:\msys64`) |
 
 You can also run the staging step manually from the **MSYS2 UCRT64** shell:
 

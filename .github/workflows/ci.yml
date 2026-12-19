@@ -75,9 +75,8 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
-            make
-            cmake
-            ninja
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-rust
             mingw-w64-ucrt-x86_64-libarchive
@@ -96,7 +95,7 @@ jobs:
           LOG="$(cygpath -u "$RUNNER_TEMP")/gui-build.log"
           {
             cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-              -DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"
+              -DCMAKE_PREFIX_PATH="$(cygpath -m "${MINGW_PREFIX:-/ucrt64}")"
             cmake --build gui/build
           } 2>&1 | tee "$LOG"
       - name: GUI build diagnostics
@@ -122,14 +121,13 @@ jobs:
       - name: Install WiX Toolset (v4+ CLI)
         run: dotnet tool install --global wix
       - uses: msys2/setup-msys2@v2
+        id: msys2
         with:
           msystem: UCRT64
           update: true
           install: >-
-            base-devel
-            make
-            cmake
-            ninja
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-rust
             mingw-w64-ucrt-x86_64-libarchive
@@ -141,7 +139,7 @@ jobs:
         run: |
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           $log = Join-Path $env:RUNNER_TEMP "msi-build.log"
-          ./packaging/windows/build-msi.ps1 -Version 0.1.0 2>&1 | Tee-Object -FilePath $log
+          ./packaging/windows/build-msi.ps1 -Version 0.1.0 -Msys2Root "${{ steps.msys2.outputs['msys2-location'] }}" 2>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: MSI build diagnostics
         if: failure()
