@@ -103,6 +103,26 @@ All notable changes to FreeRAR are documented here. The project uses
   and the Makefile redirects stdin so interactive overwrite prompts can never
   block `make test`.
 
+### Fixed (CI / release pipeline)
+
+- Linux CI and release jobs install Qt 6.8.3 with the runner's default Python
+  pinned to 3.14 (the hosted runner's Python 3.15 breaks aqtinstall) and no
+  longer request the non-existent `qtdeclarative` aqt module — Qt Quick, QML
+  and QuickControls2 are part of the base Qt 6 archive.
+- Windows builds link `freerar-gui.exe` against the MinGW import library
+  (`libfreerar_ffi.dll.a`) instead of the `.dll` itself; `windeployqt6` lookup
+  also probes `/ucrt64/bin` and `/mingw64/bin`.
+- Windows MSI: the generated WiX source now recreates the staged directory tree
+  (`platforms\`, `imageformats\`, `qml\...`) instead of flattening every file
+  into `Program Files\FreeRAR`.
+- `zip_native::tests::dos_roundtrip` is `#[cfg(unix)]`, so `cargo test`
+  compiles on Windows. Both Windows jobs install the UCRT64 GCC toolchain
+  explicitly (needed by rustc and CMake) and the MSYS2 job uses Ninja
+  instead of the missing `mingw32-make`.
+- FreeBSD CI installs `bash`, `coreutils` (for `sha256sum` in the CLI
+  checksum test) and `python3`; Qt packages are no longer installed there
+  since the FreeBSD job verifies the Rust core and `frar` CLI.
+
 ## [0.1.0] — 2026-12-19
 
 First Rust-based release (replaces the earlier C++ prototype, kept in

@@ -102,7 +102,7 @@ apk add build-base rust cargo libarchive-dev cmake qt6-qtbase-dev qt6-qtdeclarat
 
 ```sh
 # FreeBSD
-pkg install -y rust libarchive cmake qt6-base qt6-declarative
+pkg install -y rust libarchive cmake qt6-base qt6-declarative bash coreutils python3
 cargo build --release && make gui && make test
 ```
 

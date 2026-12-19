@@ -42,10 +42,22 @@ set(GUI_LIB_SOURCES
     src/theme.h
 )
 
+if(WIN32)
+    if(MINGW)
+        set(FREERAR_FFI_LINK_LIB "${FREERAR_ROOT}/target/release/libfreerar_ffi.dll.a")
+    elseif(MSVC)
+        set(FREERAR_FFI_LINK_LIB "${FREERAR_ROOT}/target/release/freerar_ffi.dll.lib")
+    else()
+        set(FREERAR_FFI_LINK_LIB "${FREERAR_FFI_LIB}")
+    endif()
+else()
+    set(FREERAR_FFI_LINK_LIB "${FREERAR_FFI_LIB}")
+endif()
+
 add_library(freerar_gui_lib STATIC ${GUI_LIB_SOURCES})
 target_include_directories(freerar_gui_lib PUBLIC src)
 add_dependencies(freerar_gui_lib freerar_ffi_build)
-target_link_libraries(freerar_gui_lib PUBLIC Qt6::Quick Qt6::QuickControls2 Qt6::Gui Qt6::Widgets "${FREERAR_FFI_LIB}")
+target_link_libraries(freerar_gui_lib PUBLIC Qt6::Quick Qt6::QuickControls2 Qt6::Gui Qt6::Widgets "${FREERAR_FFI_LINK_LIB}")
 
 qt_add_resources(freerar_gui_lib "qml"
     PREFIX "/"

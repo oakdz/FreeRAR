@@ -1209,6 +1209,7 @@ mod tests {
         assert!(aes_self_test());
     }
 
+    #[cfg(unix)]
     #[test]
     fn dos_roundtrip() {
         let (d, t) = unix_to_dos(1_700_000_000);

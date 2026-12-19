@@ -15,11 +15,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@stable
-      - name: Install Qt 6.8 (Quick, QuickControls2)
+      - name: Pin Python for aqtinstall (the runner default 3.15 is not supported yet)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Qt 6.8 (base includes Qt Quick, QML and QuickControls2)
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
-          modules: "qtdeclarative"
+          setup-python: false
           cache: true
       - name: Install system dependencies
         run: |
@@ -71,6 +75,7 @@ jobs:
             make
             cmake
             ninja
+            mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-rust
             mingw-w64-ucrt-x86_64-libarchive
             mingw-w64-ucrt-x86_64-qt6-base
@@ -101,7 +106,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum * > SHA256SUMS
+          sha256sum *.tar.gz *.msi *.zip > SHA256SUMS
           ls -la
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
@@ -114,7 +119,7 @@ jobs:
             Free and open-source archive manager — Rust engine, `frar` CLI and Qt 6 / QML desktop app.
 
             ### Downloads
-            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page and docs
+            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
             - **Windows x64**: `FreeRAR-*-x64.msi` (installer) and `FreeRAR-*-windows-x64-portable.zip` (no-install portable folder)
             - `SHA256SUMS` — checksums for every attached file
 

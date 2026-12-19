@@ -99,6 +99,33 @@ foreach ($required in @("frar.exe", "freerar-gui.exe", "freerar_ffi.dll")) {
     }
 }
 
+# Collect the directory tree from the staged file paths so subdirectories
+# (platforms\, imageformats\, qml\...) are preserved in Program Files\FreeRAR.
+$dirId = @{ "" = "INSTALLFOLDER" }
+$dirParent = @{}
+$dirName = @{}
+$allDirs = New-Object System.Collections.Generic.HashSet[string]
+[void]$allDirs.Add("")
+$fileInfo = @()
+foreach ($f in $files) {
+    $rel = ($f.FullName.Substring($Stage.Length).TrimStart('\', '/') -replace '/', '\')
+    $parts = $rel.Split('\')
+    $cur = ""
+    for ($k = 0; $k -lt ($parts.Count - 1); $k++) {
+        $parent = $cur
+        $cur = if ($cur -eq "") { $parts[$k] } else { "$cur\$($parts[$k])" }
+        if ($allDirs.Add($cur)) {
+            $dirParent[$cur] = $parent
+            $dirName[$cur] = $parts[$k]
+        }
+    }
+    $dirPath = if ($parts.Count -gt 1) { $parts[0..($parts.Count - 2)] -join '\' } else { "" }
+    $fileInfo += [pscustomobject]@{ File = $f; Rel = $rel; Dir = $dirPath }
+}
+$sortedDirs = @($allDirs | Where-Object { $_ -ne "" } | Sort-Object @{ Expression = { ($_.Split('\')).Count } }, @{ Expression = { $_ } })
+$di = 0
+foreach ($d in $sortedDirs) { $dirId[$d] = "dir_$di"; $di++ }
+
 $wxsPath = Join-Path $PSScriptRoot "FreeRAR.generated.wxs"
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('<?xml version="1.0" encoding="UTF-8"?>')
@@ -114,27 +141,48 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('    </StandardDirectory>')
 [void]$sb.AppendLine('    <StandardDirectory Id="DesktopFolder" />')
 [void]$sb.AppendLine('    <Feature Id="MainFeature" Title="FreeRAR" Description="FreeRAR archive manager, frar CLI and runtime" Level="1">')
-[void]$sb.AppendLine('      <ComponentGroupRef Id="AppFiles" />')
+for ($fi = 0; $fi -lt $fileInfo.Count; $fi++) {
+    [void]$sb.AppendLine("      <ComponentRef Id=`"cmp_$fi`" />")
+}
 [void]$sb.AppendLine('      <ComponentRef Id="StartMenuShortcuts" />')
 [void]$sb.AppendLine('      <ComponentRef Id="DesktopShortcut" />')
 [void]$sb.AppendLine('    </Feature>')
 [void]$sb.AppendLine('  </Package>')
 
-[void]$sb.AppendLine('  <Fragment>')
-[void]$sb.AppendLine('    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">')
+# Subdirectory declarations (each parent DirectoryRef exists in an earlier fragment
+# because $sortedDirs is ordered by depth, then name).
+foreach ($d in $sortedDirs) {
+    $id = $dirId[$d]
+    $parentId = $dirId[$dirParent[$d]]
+    $nm = Escape-Xml $dirName[$d]
+    [void]$sb.AppendLine('  <Fragment>')
+    [void]$sb.AppendLine("    <DirectoryRef Id=`"$parentId`">")
+    [void]$sb.AppendLine("      <Directory Id=`"$id`" Name=`"$nm`" />")
+    [void]$sb.AppendLine('    </DirectoryRef>')
+    [void]$sb.AppendLine('  </Fragment>')
+}
+
+# Components, grouped by target directory; stable GUIDs keyed only on the relative path.
+$byDir = @{}
 $i = 0
-foreach ($f in $files) {
-    $rel = $f.FullName.Substring($Stage.Length).TrimStart('\')
-    $fileId = "fil_" + $i
-    $compId = "cmp_" + $i
-    $guid = New-StableGuid $rel
-    [void]$sb.AppendLine("      <Component Id=`"$compId`" Guid=`"$guid`">")
-    [void]$sb.AppendLine("        <File Id=`"$fileId`" Source=`"$(Escape-Xml $f.FullName)`" KeyPath=`"yes`" />")
-    [void]$sb.AppendLine('      </Component>')
+foreach ($item in $fileInfo) {
+    if (-not $byDir.ContainsKey($item.Dir)) { $byDir[$item.Dir] = New-Object System.Collections.ArrayList }
+    [void]$byDir[$item.Dir].Add([pscustomobject]@{ File = $item.File; Rel = $item.Rel; Index = $i })
     $i++
 }
-[void]$sb.AppendLine('    </ComponentGroup>')
-[void]$sb.AppendLine('  </Fragment>')
+foreach ($d in ($byDir.Keys | Sort-Object)) {
+    [void]$sb.AppendLine('  <Fragment>')
+    [void]$sb.AppendLine("    <DirectoryRef Id=`"$($dirId[$d])`">")
+    foreach ($item in $byDir[$d]) {
+        $idx = $item.Index
+        $guid = New-StableGuid $item.Rel
+        [void]$sb.AppendLine("      <Component Id=`"cmp_$idx`" Guid=`"$guid`">")
+        [void]$sb.AppendLine("        <File Id=`"fil_$idx`" Source=`"$(Escape-Xml $item.File.FullName)`" KeyPath=`"yes`" />")
+        [void]$sb.AppendLine('      </Component>')
+    }
+    [void]$sb.AppendLine('    </DirectoryRef>')
+    [void]$sb.AppendLine('  </Fragment>')
+}
 
 $startGuid = New-StableGuid "shortcuts:startmenu"
 $deskGuid = New-StableGuid "shortcuts:desktop"

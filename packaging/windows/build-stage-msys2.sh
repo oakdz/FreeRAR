@@ -43,8 +43,11 @@ cp "$FFI_DLL" "$STAGE/freerar_ffi.dll"
 
 # Qt runtime (DLLs, platform plugin, imageformats, QML modules scanned from gui/qml).
 WINDEPLOYQT=""
-for cand in windeployqt6 windeployqt6.exe windeployqt windeployqt.exe; do
-    if command -v "$cand" >/dev/null 2>&1; then WINDEPLOYQT="$cand"; break; fi
+for cand in windeployqt6 windeployqt6.exe windeployqt windeployqt.exe \
+            /ucrt64/bin/windeployqt6.exe /ucrt64/bin/windeployqt.exe \
+            /ucrt64/bin/windeployqt6 /ucrt64/bin/windeployqt \
+            /mingw64/bin/windeployqt6.exe /mingw64/bin/windeployqt.exe; do
+    if command -v "$cand" >/dev/null 2>&1 || [ -x "$cand" ]; then WINDEPLOYQT="$cand"; break; fi
 done
 if [ -z "$WINDEPLOYQT" ]; then
     echo "error: windeployqt6 not found; install mingw-w64-ucrt-x86_64-qt6-tools / qt6-declarative" >&2
