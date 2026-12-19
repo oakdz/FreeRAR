@@ -92,9 +92,24 @@ jobs:
         run: FRAR=$PWD/target/release/frar.exe bash tests/cli_tests.sh
       - name: Build QML GUI
         run: |
-          cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"
-          cmake --build gui/build
+          set -o pipefail
+          LOG="$(cygpath -u "$RUNNER_TEMP")/gui-build.log"
+          {
+            cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_PREFIX_PATH="${MINGW_PREFIX:-/ucrt64}"
+            cmake --build gui/build
+          } 2>&1 | tee "$LOG"
+      - name: GUI build diagnostics
+        if: failure()
+        run: |
+          LOG="$(cygpath -u "$RUNNER_TEMP")/gui-build.log"
+          SUMMARY="$(cygpath -u "$GITHUB_STEP_SUMMARY")"
+          {
+            echo '### GUI build log (tail)'
+            echo '```'
+            tail -120 "$LOG" 2>/dev/null || true
+            echo '```'
+          } >> "$SUMMARY"
 
   windows-msi:
     runs-on: windows-latest
@@ -121,7 +136,20 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          ./packaging/windows/build-msi.ps1 -Version 0.1.0
+          $log = Join-Path $env:RUNNER_TEMP "msi-build.log"
+          ./packaging/windows/build-msi.ps1 -Version 0.1.0 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: MSI build diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "msi-build.log"
+          if (Test-Path $log) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### Windows MSI build log (tail)'
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            Get-Content $log -Tail 160 | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+          }
       - name: Upload MSI artifact
         uses: actions/upload-artifact@v4
         with:
