@@ -130,6 +130,11 @@ All notable changes to FreeRAR are documented here. The project uses
 - Windows MSI: the generated WiX source now recreates the staged directory tree
   (`platforms\`, `imageformats\`, `qml\...`) instead of flattening every file
   into `Program Files\FreeRAR`.
+- Windows staging (`build-stage-msys2.sh`) finds MinGW/UCRT64 runtime DLLs
+  even when MSYS2 lives outside `C:\msys64` (e.g. `D:\a\_temp\msys64` on CI
+  runners): `copy_deps` now normalizes `ldd` paths and matches the
+  `ucrt64`/`mingw64`/`clang64` prefix anywhere, and no longer aborts under
+  `set -o pipefail` when a binary has no matching DLLs.
 - Fixed the Windows build of `ArchiveController::locationPlaces()`:
   `QDir::drives()` returns `QFileInfoList` (`QList<QFileInfo>`), not
   `QDir`s; the drive list now iterates `QFileInfo` and uses

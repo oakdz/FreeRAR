@@ -8,6 +8,7 @@
 #   bash packaging/windows/build-stage-msys2.sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
+trap 'echo "error: build-stage-msys2.sh failed at line $LINENO" >&2' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
@@ -62,14 +63,21 @@ echo "==> Deploying Qt runtime with $WINDEPLOYQT"
 # System DLLs (kernel32, api-ms-*, etc.) are NOT copied; they come from Windows.
 copy_deps() {
     local binary="$1"
-    ldd "$binary" 2>/dev/null | awk '{print $3}' | grep -E '^/[A-Za-z0-9_]+/(ucrt64|mingw64|clang64)/bin/' | while read -r dll; do
-        local base
-        base="$(basename "$dll")"
-        if [ ! -f "$STAGE/$base" ]; then
-            cp "$dll" "$STAGE/$base"
-            echo "    + $base"
-        fi
-    done
+    local base dll
+    # ldd may print /ucrt64/bin/... or /d/a/_temp/msys64/ucrt64/bin/... or
+    # Windows-style paths depending on where MSYS2 is installed; normalize
+    # separators and match the MinGW prefix anywhere in the path. `|| true`
+    # keeps `set -o pipefail` happy when a binary has no MinGW DLL deps.
+    ldd "$binary" 2>/dev/null | tr '\\' '/' | tr -s '/' | awk '{print $3}' \
+        | grep -Ei '/(ucrt64|mingw64|clang64)/bin/[^/]+\.dll$' \
+        | while read -r dll; do
+            [ -f "$dll" ] || continue
+            base="$(basename "$dll")"
+            if [ ! -f "$STAGE/$base" ]; then
+                cp "$dll" "$STAGE/$base"
+                echo "    + $base"
+            fi
+        done || true
 }
 echo "==> Collecting MinGW runtime DLLs"
 copy_deps "$STAGE/frar.exe"
