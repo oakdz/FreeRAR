@@ -110,6 +110,10 @@ jobs:
             tail -120 "$LOG" 2>/dev/null || true
             echo '```'
           } >> "$SUMMARY"
+          if [ -f "$LOG" ]; then
+            msg="$(tail -n 40 "$LOG" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=GUI build log::${msg}"
+          fi
 
   windows-msi:
     runs-on: windows-latest
@@ -149,6 +153,8 @@ jobs:
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
             Get-Content $log -Tail 160 | Add-Content -Path $env:GITHUB_STEP_SUMMARY
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            $msg = ((Get-Content $log -Tail 50 | ForEach-Object { $_ -replace '%', '%25' -replace "`r", '' }) -join "%0A")
+            Write-Output "::error title=Windows MSI build log::$msg"
           }
       - name: Upload MSI artifact
         uses: actions/upload-artifact@v4
