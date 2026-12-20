@@ -120,8 +120,12 @@ attached:
 |---|---|
 | `FreeRAR-0.1.0-linux-x86_64.tar.gz` | Linux x64 bundle: `frar`, `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page, docs |
 | `FreeRAR-0.1.0-linux-x86_64-installer.sh` | Self-extracting Linux x64 installer (`--user`, `--system`, `--prefix DIR`, `--uninstall`) |
+| `FreeRAR-0.1.0-linux-x86_64.deb` | Debian/Ubuntu package (`freerar`, amd64; Qt 6.8+ GUI runtime) |
+| `FreeRAR-0.1.0-linux-x86_64.rpm` | Fedora/RHEL/openSUSE package (`freerar`, x86_64; Qt 6.8+ GUI runtime) |
+| `FreeRAR-0.1.0-linux-x86_64.pkg.tar.zst` | Arch Linux package (`freerar`, x86_64) |
 | `FreeRAR-0.1.0-linux-aarch64.tar.gz` | Linux ARM64 bundle (same contents, built on `ubuntu-24.04-arm`) |
 | `FreeRAR-0.1.0-linux-aarch64-installer.sh` | Self-extracting Linux ARM64 installer |
+| `FreeRAR-0.1.0-linux-aarch64.deb` / `.rpm` / `.pkg.tar.zst` | ARM64 distro packages (Debian/Ubuntu arm64, Fedora aarch64, Arch aarch64) |
 | `FreeRAR-0.1.0-x64.msi` | Windows x64 installer (Start Menu + Desktop shortcuts) |
 | `FreeRAR-0.1.0-windows-x64-portable.zip` | Windows x64 portable folder (no install) |
 | `FreeRAR-0.1.0-android-arm64.apk` | Android 10+ no-UI "Open with" archive extractor (arm64; RAR/RAR5, 7z, ZIP, ...; password dialog) |

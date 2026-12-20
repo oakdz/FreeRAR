@@ -189,6 +189,28 @@ sudo make install
 make test-installer
 ```
 
+### Linux packages (`.deb` / `.rpm` / Arch)
+
+Every release ships native packages for the common distros, alongside the
+tarballs and installer:
+
+```sh
+# Fedora 41+ / RHEL 10+ / openSUSE Tumbleweed
+sudo dnf install ./FreeRAR-0.1.0-linux-x86_64.rpm
+# Debian 13+ / Ubuntu 25.04+ / 26.04
+sudo apt install ./FreeRAR-0.1.0-linux-x86_64.deb
+# Arch Linux / Manjaro
+sudo pacman -U ./FreeRAR-0.1.0-linux-x86_64.pkg.tar.zst
+```
+
+ARM64 packages are named `...-linux-aarch64.{rpm,deb,pkg.tar.zst}`. The
+packages install `frar` and `freerar-gui` to `/usr/bin`, `libfreerar_ffi.so`
+to `/usr/lib`, plus the desktop entry, icon, man page and docs, and pull in
+their dependencies automatically. The GUI needs **Qt 6.8+** (`qt6-base` +
+`qt6-declarative` / `qt6-qtbase` + `qt6-qtdeclarative`); on older distros
+(e.g. Ubuntu 24.04 LTS with Qt 6.4) use the self-extracting installer or
+tarball below — `frar` works there, the GUI requires Qt 6.8+.
+
 ### Linux installer
 
 Every release ships a self-extracting installer next to the tarball

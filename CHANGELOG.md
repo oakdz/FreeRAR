@@ -5,6 +5,31 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Added (Linux distro packages: .deb, .rpm, Arch .pkg.tar.zst)
+
+- `packaging/linux/build-packages.sh` builds native packages from a staged
+  bundle for x86_64 and aarch64:
+  - `.deb` (`freerar`, `amd64`/`arm64`, `dpkg-deb --build`): installs
+    `/usr/bin/frar`, `/usr/bin/freerar-gui`, `/usr/lib/libfreerar_ffi.so`,
+    desktop entry, icon, man page, docs; `Depends` on `libarchive13t64 |
+    libarchive13` and Qt 6.8+ runtime libs (`libqt6core6t64 | libqt6core6
+    (>= 6.8)`, Gui, Widgets, Network, Qml, Quick, QuickControls2, OpenGL),
+    `Recommends` the `qml6-module-qtquick*` modules.
+  - `.rpm` (`freerar`, x86_64/aarch64, `rpmbuild`): `Requires: glibc,
+    libarchive, qt6-qtbase >= 6.8, qt6-qtdeclarative >= 6.8, libxkbcommon,
+    fontconfig, dbus-libs, mesa-libGL`.
+  - Arch `.pkg.tar.zst` (`freerar`, x86_64/aarch64) with `.PKGINFO`
+    (`depend = glibc libarchive qt6-base qt6-declarative ...`).
+- Release `v0.1.0` now attaches `.deb`, `.rpm` and `.pkg.tar.zst` for
+  x86_64 and aarch64, includes them in `SHA256SUMS`, and the release notes
+  have copy-paste install commands per distro (Fedora/RHEL `dnf install
+  ./...rpm`, Debian/Ubuntu `apt install ./...deb`, Arch `pacman -U
+  ./...pkg.tar.zst`, plus the universal `.sh` installer and a note that the
+  GUI needs Qt 6.8+ while the CLI works on older distros).
+- CI Linux jobs install `rpm` + `zstd`, build all three package formats from
+  a test bundle and inspect them (`dpkg-deb --info/--contents`,
+  `rpm -qip/-qlp`, `tar --zstd -tf`); failures emit the package build log.
+
 ### Fixed (GUI — dark menus and folder selection)
 
 - **Dark-mode menus are no longer white**: new `gui/qml/components/AppMenu.qml`

@@ -30,7 +30,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libarchive-dev \
             libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-xinerama0 \
-            libegl1 libfontconfig1 libdbus-1-3 python3-pip
+            libegl1 libfontconfig1 libdbus-1-3 python3-pip rpm zstd
           pip install --break-system-packages cryptography || true
       - name: Test
         run: |
@@ -59,6 +59,7 @@ jobs:
           tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-x86_64.tar.gz" "FreeRAR-${VERSION}-linux-x86_64"
           bash packaging/linux/build-installer.sh "$STAGE" \
             "dist/FreeRAR-${VERSION}-linux-x86_64-installer.sh" "${VERSION}" x86_64
+          bash packaging/linux/build-packages.sh "$STAGE" "${VERSION}" dist x86_64
           cp packaging/android/termux-install.sh "dist/FreeRAR-${VERSION}-termux-install.sh"
           chmod +x "dist/FreeRAR-${VERSION}-termux-install.sh"
       - uses: actions/upload-artifact@v4
@@ -87,7 +88,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libarchive-dev \
             libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-xinerama0 \
-            libegl1 libfontconfig1 libdbus-1-3 python3-cryptography
+            libegl1 libfontconfig1 libdbus-1-3 python3-cryptography rpm zstd
       - name: Test
         run: |
           cargo test --release
@@ -115,6 +116,7 @@ jobs:
           tar -C dist -czf "dist/FreeRAR-${VERSION}-linux-aarch64.tar.gz" "FreeRAR-${VERSION}-linux-aarch64"
           bash packaging/linux/build-installer.sh "$STAGE" \
             "dist/FreeRAR-${VERSION}-linux-aarch64-installer.sh" "${VERSION}" aarch64
+          bash packaging/linux/build-packages.sh "$STAGE" "${VERSION}" dist aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: FreeRAR-linux-aarch64
@@ -261,7 +263,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.tar.gz *.msi *.zip *.apk *-installer.sh *-termux-install.sh > SHA256SUMS
+          sha256sum *.tar.gz *.msi *.zip *.apk *.deb *.rpm *.pkg.tar.zst *-installer.sh *-termux-install.sh > SHA256SUMS
           ls -la
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
@@ -273,15 +275,50 @@ jobs:
 
             Free and open-source archive manager — Rust engine, `frar` CLI and Qt 6 / QML desktop app.
 
-            ### Downloads
-            - **Linux x86_64**: `FreeRAR-*-linux-x86_64.tar.gz` — `frar` (static except libarchive), `freerar-gui`, `libfreerar_ffi.so`, `install.sh`, desktop file, icon, man page and docs. The CLI needs `libarchive`; the GUI needs `libarchive` + Qt 6.8+ runtime (`qt6-base`, `qt6-declarative`) installed.
-            - **Linux ARM64 (aarch64)**: `FreeRAR-*-linux-aarch64.tar.gz` — same bundle built natively for ARM64.
-            - **Linux installers**: `FreeRAR-*-linux-x86_64-installer.sh` / `FreeRAR-*-linux-aarch64-installer.sh` — self-extracting installers. Run `./FreeRAR-*-installer.sh` to install into `~/.local` (or `/usr/local` with `sudo`); supports `--user`, `--system`, `--prefix DIR`, `--uninstall`. The same `install.sh` is inside each tarball.
-            - **Android APK (arm64, Android 10+)**: `FreeRAR-*-android-arm64.apk` — no-UI "Open with" extractor. Install it, then in any file manager tap an archive (`.rar`, `.7z`, `.zip`, `.tar`, `.gz`, `.xz`, `.bz2`, `.zst`, `.lz4`, `.iso`, `.cab`, `.lha`, ...) → **Open with → FreeRAR**. It extracts to `Download/FreeRAR/<archive-name>/` and shows a toast; password-protected archives show a password dialog. No launcher icon, no main window.
-            - **Android (Termux CLI)**: `FreeRAR-*-termux-install.sh` — run inside [Termux](https://f-droid.org/packages/com.termux/): `curl -fsSL https://github.com/oakdz/FreeRAR/releases/download/v0.1.0/FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh` (builds `frar` against Termux's full libarchive and installs the `frar-pick` Android file-picker helper). Use the raw tag URL `https://raw.githubusercontent.com/oakdz/FreeRAR/v0.1.0/packaging/android/termux-install.sh` if you prefer `bash <(curl -fsSL ...)`.
-            - **Windows x64**: `FreeRAR-*-x64.msi` (installer) and `FreeRAR-*-windows-x64-portable.zip` (no-install portable folder)
-            - **Windows ARM64**: `FreeRAR-*-arm64.msi` (installer) and `FreeRAR-*-windows-arm64-portable.zip` (no-install portable folder)
-            - `SHA256SUMS` — checksums for every attached file
+            ### Downloads — pick your platform
+
+            After downloading (usually to `~/Downloads`), run the matching command:
+
+            #### Linux packages (install `frar` + `freerar-gui`, resolve dependencies automatically)
+
+            **Fedora 41+ / RHEL 10+ / openSUSE Tumbleweed — `.rpm`**
+            ```sh
+            sudo dnf install ./FreeRAR-0.1.0-linux-x86_64.rpm      # x86_64
+            sudo dnf install ./FreeRAR-0.1.0-linux-aarch64.rpm     # ARM64
+            ```
+
+            **Debian 13+ / Ubuntu 25.04+ / 26.04 — `.deb`**
+            ```sh
+            sudo apt install ./FreeRAR-0.1.0-linux-x86_64.deb      # x86_64 / amd64
+            sudo apt install ./FreeRAR-0.1.0-linux-aarch64.deb     # ARM64
+            ```
+
+            **Arch Linux / Manjaro — `.pkg.tar.zst`**
+            ```sh
+            sudo pacman -U ./FreeRAR-0.1.0-linux-x86_64.pkg.tar.zst
+            sudo pacman -U ./FreeRAR-0.1.0-linux-aarch64.pkg.tar.zst   # ARM64
+            ```
+
+            The packages install `frar` and `freerar-gui` to `/usr/bin`, `libfreerar_ffi.so` to `/usr/lib`, the desktop entry, icon, man page and docs. The GUI needs **Qt 6.8+** (`qt6-base` + `qt6-declarative`, or Fedora's `qt6-qtbase` + `qt6-qtdeclarative`). On older distros (e.g. Ubuntu 24.04 LTS with Qt 6.4), use the self-extracting installer or tarball instead — `frar` works there, the GUI needs Qt 6.8+.
+
+            **Any Linux distro — self-extracting installer (no package manager needed)**
+            ```sh
+            chmod +x FreeRAR-0.1.0-linux-x86_64-installer.sh
+            ./FreeRAR-0.1.0-linux-x86_64-installer.sh --user           # installs to ~/.local/bin (no sudo)
+            ./FreeRAR-0.1.0-linux-aarch64-installer.sh --user          # ARM64
+            sudo ./FreeRAR-0.1.0-linux-x86_64-installer.sh --system    # installs to /usr/local
+            ```
+            Options: `--user`, `--system`, `--prefix DIR`, `--uninstall`. The same `install.sh` is inside both tarballs (`FreeRAR-0.1.0-linux-x86_64.tar.gz` / `FreeRAR-0.1.0-linux-aarch64.tar.gz`) together with `frar`, `freerar-gui`, `libfreerar_ffi.so`, desktop file, icon, man page and docs. CLI needs `libarchive`; GUI needs `libarchive` + Qt 6.8+.
+
+            #### Windows
+            - **x64**: `FreeRAR-0.1.0-x64.msi` (installer) or `FreeRAR-0.1.0-windows-x64-portable.zip` (portable folder)
+            - **ARM64**: `FreeRAR-0.1.0-arm64.msi` (installer) or `FreeRAR-0.1.0-windows-arm64-portable.zip` (portable folder)
+
+            #### Android
+            - **APK (Android 10+, arm64)**: `FreeRAR-0.1.0-android-arm64.apk` — no-UI "Open with" extractor. Install, then tap an archive (`.rar`, `.7z`, `.zip`, `.tar`, `.gz`, `.xz`, `.bz2`, `.zst`, `.lz4`, `.iso`, `.cab`, `.lha`, ...) → **Open with → FreeRAR**. It extracts to `Download/FreeRAR/<archive-name>/`, asks for a password when encrypted (retries on wrong password), and shows "File extracted successfully" with an **Open** button for the folder. No launcher icon, no main window.
+            - **Termux CLI**: `FreeRAR-0.1.0-termux-install.sh` — in [Termux](https://f-droid.org/packages/com.termux/): `curl -fsSL https://github.com/oakdz/FreeRAR/releases/download/v0.1.0/FreeRAR-0.1.0-termux-install.sh -o ~/freerar-install.sh && bash ~/freerar-install.sh` (builds `frar` against Termux's libarchive and installs the `frar-pick` file-picker helper).
+
+            `SHA256SUMS` — checksums for every attached file.
 
             ### Verify checksums
             ```sh

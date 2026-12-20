@@ -138,6 +138,33 @@ completions, `frar-pick` (Android file picker via Termux:API) and a
   `~/storage/downloads` / `~/storage/shared`. Android 10+ scoped storage is
   handled by Termux's shared-storage symlinks and the Termux:API picker.
 
+### Linux distro packages (.deb / .rpm / Arch)
+
+`packaging/linux/build-packages.sh <bundle-dir> <version> <out-dir> <x86_64|aarch64>`
+turns a staged bundle into:
+
+- `FreeRAR-<ver>-linux-<arch>.deb` — built with `dpkg-deb --build` (package name `freerar`, arch `amd64`/`arm64`):
+  `usr/bin/frar`, `usr/bin/freerar-gui`, `usr/lib/libfreerar_ffi.so`,
+  desktop entry, icon, man page, `/usr/share/doc/freerar`; `Depends` covers
+  `libarchive13(t64)`, Qt 6.8+ runtime libraries and xcb/GL/font/dbus
+  libraries, `Recommends` lists the Qt Quick QML modules.
+- `FreeRAR-<ver>-linux-<arch>.rpm` — built with `rpmbuild` from a generated
+  spec (`freerar` name; `Requires: glibc, libarchive, qt6-qtbase >= 6.8,
+  qt6-qtdeclarative >= 6.8, libxkbcommon, fontconfig, dbus-libs, mesa-libGL`).
+- `FreeRAR-<ver>-linux-<arch>.pkg.tar.zst` — Arch Linux package with
+  `.PKGINFO` (`depend = glibc libarchive qt6-base qt6-declarative ...`),
+  installable with `sudo pacman -U`.
+
+Tools needed on the build host: `dpkg-deb` (dpkg), `rpmbuild` (package `rpm`
+on Ubuntu), `zstd` + `tar --zstd`. Missing tools are skipped with a warning.
+The Release workflow builds packages for x86_64 and aarch64; CI's Linux jobs
+build all three from a test bundle and inspect them (`dpkg-deb --info/--contents`,
+`rpm -qip/-qlp`, `tar --zstd -tf`).
+
+The packages require Qt 6.8+ for the GUI (Fedora 41+, Debian 13+, Ubuntu
+25.04+/26.04, current Arch). On older distros (Ubuntu 24.04 LTS has Qt 6.4)
+the GUI cannot load; use the tarball/installer — `frar` works there.
+
 ### Linux installer
 
 `packaging/linux/install.sh` installs a staged bundle (the same layout as the
