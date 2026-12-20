@@ -73,6 +73,7 @@ qt_add_resources(freerar_gui_lib "qml"
         qml/components/Combo.qml
         qml/components/RoundCheck.qml
         qml/components/AppButton.qml
+        qml/components/AppMenu.qml
         qml/FileBrowserDialog.qml
 )
 

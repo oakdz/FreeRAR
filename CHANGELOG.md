@@ -5,6 +5,24 @@ All notable changes to FreeRAR are documented here. The project uses
 
 ## [Unreleased]
 
+### Fixed (GUI — dark menus and folder selection)
+
+- **Dark-mode menus are no longer white**: new `gui/qml/components/AppMenu.qml`
+  styles the `Menu` popup background (`theme.dialogBg`), border
+  (`theme.panelBorder`), item text (`theme.text` / `theme.muted` when
+  disabled), hover/down background (`theme.selection` / `theme.hover`), check
+  marks, submenu arrows and separators from the app theme. Used for every menu
+  bar dropdown (File / Archive / View / Tools / Help, including nested Open
+  Recent) and the file-row context menu.
+- **File browser: folders now highlight blue on click/press like files**
+  (`FileBrowserDialog`): `rowClicked`/`rowPressed` select any entry (file or
+  folder); double-click still enters folders. In `chooseFolder` mode pressing
+  **Select Folder** accepts the blue-selected folder (or the current folder if
+  none is selected); in open/save mode pressing Open/Save with a folder
+  selected enters that folder instead of showing an error.
+- GUI smoke harness now also captures `context_menu_dark.png` to verify the
+  dark menu palette.
+
 ### Added (native `.fr` format + FR-X high-compression algorithm)
 
 - **New native FreeRAR archive format `.fr`** (`FormatId::Fr`, id `fr`,

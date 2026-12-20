@@ -210,7 +210,7 @@ ApplicationWindow {
         palette.buttonText: theme.text
         font.pixelSize: 12
 
-        Menu {
+        AppMenu {
             id: fileMenu
             title: "File"
             MenuItem { text: "New Archive…"; onTriggered: openCreateDialog() }
@@ -218,7 +218,7 @@ ApplicationWindow {
             MenuItem {
                 text: "Open Recent"
                 enabled: controller.recent.length > 0
-                Menu {
+                AppMenu {
                     Repeater {
                         model: controller.recent
                         MenuItem {
@@ -233,7 +233,7 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem { text: "Quit"; onTriggered: Qt.quit() }
         }
-        Menu {
+        AppMenu {
             title: "Archive"
             MenuItem { text: "Extract…"; enabled: controller.hasArchive && !controller.busy; onTriggered: openExtractDialog() }
             MenuItem { text: "Extract Here"; enabled: controller.hasArchive && !controller.busy; onTriggered: runWithPassword("extractHere") }
@@ -246,7 +246,7 @@ ApplicationWindow {
             MenuItem { text: "Archive Information…"; enabled: controller.hasArchive; onTriggered: openInfoDialog() }
             MenuItem { text: "Checksum (SHA-256)…"; enabled: controller.hasArchive && !controller.busy; onTriggered: controller.checksumArchive() }
         }
-        Menu {
+        AppMenu {
             title: "View"
             MenuItem { text: "Refresh"; enabled: controller.hasArchive && !controller.busy; onTriggered: controller.navigate(controller.currentDir) }
             MenuItem { text: "Clear Search"; enabled: controller.searchText.length > 0; onTriggered: controller.setSearchText("") }
@@ -257,11 +257,11 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem { text: "Compact Rows"; checkable: true; checked: controller.compactMode; onTriggered: controller.saveSettings({"compact": !controller.compactMode}) }
         }
-        Menu {
+        AppMenu {
             title: "Tools"
             MenuItem { text: "Settings…"; onTriggered: openSettingsDialog() }
         }
-        Menu {
+        AppMenu {
             title: "Help"
             MenuItem { text: "About FreeRAR"; onTriggered: openAboutDialog() }
         }
@@ -787,7 +787,7 @@ ApplicationWindow {
         }
     }
 
-    Menu {
+    AppMenu {
         id: rowMenu
         objectName: "rowMenu"
         MenuItem { text: "View / Preview"; onTriggered: runWithPassword("preview") }

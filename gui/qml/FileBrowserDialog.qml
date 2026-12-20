@@ -121,10 +121,15 @@ Dialog {
     }
 
     function rowClicked(e) {
-        if (mode === "chooseFolder") return
-        if (e.isDir && mode === "openFiles") return
-        if (e.isDir && (mode === "openFile" || mode === "saveFile")) return
+        // Single click selects (and highlights blue) both files and folders;
+        // double click opens a folder or accepts a file.
         toggleSelect(e.path)
+    }
+
+    function rowPressed(e) {
+        // Pressing a folder/file highlights it immediately (classic selection
+        // feedback) while double click still opens folders.
+        if (dlg.selectedPaths.indexOf(e.path) < 0) toggleSelect(e.path)
     }
 
     function rowDoubleClicked(e) {
@@ -141,13 +146,32 @@ Dialog {
         }
     }
 
+    function selectedEntry() {
+        if (selectedPaths.length === 0) return null
+        for (var k = 0; k < allEntries.length; ++k) {
+            if (allEntries[k].path === selectedPaths[0]) return allEntries[k]
+        }
+        return null
+    }
+
     function accept() {
         errorText = ""
         if (mode === "chooseFolder") {
+            // A blue-selected folder is used directly; otherwise the folder
+            // currently being browsed is chosen.
             var folder = currentDir
+            var sel = selectedEntry()
+            if (sel && sel.isDir) folder = sel.path
             dlg.close()
             dlg.pathAccepted(folder)
             return
+        }
+        if ((mode === "openFile" || mode === "saveFile") && selectedPaths.length === 1) {
+            var only = selectedEntry()
+            if (only && only.isDir) {
+                loadDir(only.path)
+                return
+            }
         }
         if (mode === "saveFile") {
             var name = filenameInput.trim()
@@ -379,6 +403,7 @@ Dialog {
                                 id: rowMouse
                                 anchors.fill: parent
                                 acceptedButtons: Qt.LeftButton
+                                onPressed: dlg.rowPressed(modelData)
                                 onClicked: dlg.rowClicked(modelData)
                                 onDoubleClicked: dlg.rowDoubleClicked(modelData)
                             }

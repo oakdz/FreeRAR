@@ -318,6 +318,16 @@ int main(int argc, char** argv) {
         grab(win, outdir, QStringLiteral("context_menu.png"));
         QMetaObject::invokeMethod(root, "closeMenuForTest");
         pump(150);
+        // Dark-theme context menu must follow the dark palette (not white).
+        controller.saveSettings({{QStringLiteral("theme"), QStringLiteral("dark")}});
+        pump(200);
+        QMetaObject::invokeMethod(root, "openMenuForTest");
+        pump(250);
+        grab(win, outdir, QStringLiteral("context_menu_dark.png"));
+        QMetaObject::invokeMethod(root, "closeMenuForTest");
+        pump(150);
+        controller.saveSettings({{QStringLiteral("theme"), QStringLiteral("light")}});
+        pump(150);
 
         // Add
         const QString addFile = outdir + QStringLiteral("/addme.txt");
